@@ -69,4 +69,4 @@ One monitor starts with the FastAPI lifespan and checks enabled rules on startup
 
 ## Reports
 
-`backend/app/services/reports.py` aggregates owner-scoped log, alert, anomaly, and incident summaries across IST-aligned calendar intervals (up to 366 days) and serializes JSON, formula-safe CSV, and pure-Python PDF 1.4 documents without external rendering libraries. `backend/app/api/v1/reports.py` exposes preview, attachment download, and schedule CRUD/run endpoints backed by `report_schedules` (revision `0009`). `frontend/src/Reports.tsx` lazy-loads `/reports`.
+`backend/app/services/reports.py` aggregates owner-scoped log, alert, anomaly, and incident summaries across IST-aligned calendar intervals (up to 366 days) and serializes JSON, formula-safe CSV, and pure-Python PDF 1.4 documents without external rendering libraries. `backend/app/api/v1/reports.py` exposes preview, attachment download, and schedule CRUD/run endpoints backed by `report_schedules`. The local scheduler in `app/workers/reports.py` checks enabled schedules every 30 seconds and stores the latest completed calendar period (revision `0010`). `frontend/src/Reports.tsx` lazy-loads `/reports`.

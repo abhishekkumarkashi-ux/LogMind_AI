@@ -67,3 +67,9 @@ Added pure-Python scoped TF-IDF retrieval (`POST /api/v1/assistant/query`) acros
 ## 0.14.0 · Reports
 
 Added revision 0009 for `report_schedules`, owner-scoped preview and download endpoints (`/api/v1/reports/preview`, `/export` in pure-Python PDF 1.4, JSON, and formula-safe CSV), IST-aligned daily/weekly/monthly schedule CRUD and run-now support, and the lazy-loaded `/reports` workspace.
+
+## Unreleased
+
+Added the Phase 15 isolated Windows benchmark with memory and disk guards. Report previews now fetch only the ranked latency value from SQLite. A guarded load run reached 100,000 events.
+
+Revision 0010 adds automatic local report snapshots and saved downloads. Reports now count verification dates within the selected period and paginate all applications. Added verified database copying, an isolated release checker, an SDK-to-report acceptance test, concurrent delivery coverage and two synthetic ML holdouts.

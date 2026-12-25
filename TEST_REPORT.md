@@ -328,3 +328,85 @@ Commands run:
 - `scripts/e2e.ps1` (isolated temp database, Microsoft Edge): `12 passed (1.2m)` including testing the consent error banner, checking consent, external-provider fallback mode, `Untrusted text flagged` badge on an injected log message, citation rendering, `.runtime/assistant.png` screenshot capture, and 375px mobile width overflow.
 - Visual inspection of `.runtime/assistant.png` confirmed clean layout, warning banners, answer summary, citation badges, and deep links.
 - `scripts/start.ps1` and `scripts/measure.ps1`: direct and proxied `/health/ready` both returned `200` `ready` at revision `0008` (`270,336` bytes). OpenAPI exposes `/api/v1/assistant/query`. Startup working set totaled `197.6 MiB` (`esbuild` `14.8`, `node` `89.5`, `python` `89.1`, `python` `4.2`) excluding the browser.
+
+## Phase 14 · Reports
+
+Commands run:
+
+- `scripts/test.ps1`: backend Ruff check and format (74 files) passed; backend pytest `44 passed in 34.40s` (including `tests/test_reports.py` covering IST schedule boundary calculations, CSV formula escaping, date-range `422` validation, cross-owner `404`, JSON/CSV/PDF 1.4 export verification with `nosniff`, schedule CRUD/duplicate `409`/run/toggle/Viewer `403`/delete); SDK Ruff check and format (12 files) passed; SDK pytest `16 passed in 0.85s`; frontend ESLint passed; Vitest `8 passed (4 files)`; `tsc --noEmit && vite build` passed (lazy `Reports` chunk `8.40 kB`, CSS `2.17 kB`).
+- `scripts/e2e.ps1` (isolated temp database, Microsoft Edge): `13 passed (1.5m)` including preview metrics, downloading `logmind-report.pdf`, `logmind-report.json`, and `logmind-report.csv`, creating/running/disabling a weekly schedule, capturing `.runtime/reports.png`, and verifying 375px mobile width overflow.
+- Visual inspection of `.runtime/reports.png` confirmed polished download links, schedule form button, run/enable/delete controls, and KPI summary cards.
+- Regular installation upgraded from `0008` to `0009 (head)`. Verified `report_schedules` table and indexes, `PRAGMA integrity_check = ok`, `PRAGMA foreign_key_check = []`, WAL and FTS5 enabled. Regular SQLite file `282,624` bytes.
+- `scripts/start.ps1` and `scripts/measure.ps1`: direct and proxied `/health/ready` both returned `200` `ready` at revision `0009`. OpenAPI exposes all 5 `/api/v1/reports` path entries. Startup working set totaled `198.2 MiB` (`esbuild` `14.8`, `node` `89.7`, `python` `89.5`, `python` `4.2`) excluding the browser.
+
+## Phase 15 performance checks
+
+`scripts/test.ps1` passed with 48 backend, 16 SDK and 8 frontend tests. Ruff, ESLint, TypeScript and the Vite production build passed. After adding retry coverage, the four benchmark tests and backend Ruff checks passed again. A 100-event integration fixture exercises a simulated throttle response and stops on simulated pressure before a second stage.
+
+Run the [guarded benchmark](README.md#guarded-performance-check) from the development environment. Two preflight attempts stopped with 763 MiB available. Once the build finished, the next attempt started the 1,000-event stage with 1,119 MiB available under the same limits. Each stage verifies 10% errors, p95 of 94 ms, matching dashboard and report totals, a nonempty error search and an empty processing backlog.
+
+| Cumulative events | Added events/s | Search ms | Dashboard ms | Report ms | Min available MiB | SQLite MiB |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1,000 | 2328.5 | 28.6 | 50.4 | 68.7 | 1111 | 4.08 |
+| 5,000 | 1791.3 | 17.6 | 48.0 | 49.0 | 1095 | 8.18 |
+| 10,000 | 1947.2 | 16.0 | 60.2 | 57.4 | 1080 | 11.92 |
+| 25,000 | 1863.1 | 23.3 | 113.7 | 80.4 | 955 | 23.39 |
+| 50,000 | 1802.0 | 52.1 | 243.0 | 149.4 | 1061 | 42.10 |
+| 100,000 | stopped | - | - | - | 757 at stop | - |
+
+The runner stopped during the last stage at 89% system memory load with 757 MiB available, below the 768 MiB floor. The 100,000-event checks did not finish. The temporary database is discarded on exit. Repeat from the beginning with more free memory. Query timings are individual in-process samples. The lowest sampled available memory is system-wide. No before-and-after speedup, sustained throughput or concurrency claim was tested.
+
+## Audit follow-up · 26 December 2026
+
+Commit `0fe1acc` includes the missing percentile helper and the previously untracked benchmark files. The first successful run used that implementation, before the snapshot migration. Each figure is a single timing. Throughput includes API throttling and the worker drain after each batch of 100 events.
+
+| Events | Added events/s | Search ms | Overview ms | Preview ms | Minimum available MiB | Storage MiB |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1,000 | 2401.6 | 17.7 | 30.5 | 35.5 | 1361 | 4.08 |
+| 5,000 | 2333.6 | 12.6 | 35.2 | 33.6 | 1374 | 8.18 |
+| 10,000 | 2245.2 | 15.1 | 56.7 | 47.4 | 1375 | 11.92 |
+| 25,000 | 2097.4 | 28.6 | 118.6 | 92.3 | 1321 | 23.39 |
+| 50,000 | 1889.6 | 45.2 | 226.3 | 146.6 | 1191 | 42.10 |
+| 100,000 | 580.2 | 66.9 | 518.2 | 267.4 | 994 | 79.88 |
+
+The updated runner on schema 0010 took three samples per query. At 50,000 events, median search, overview and preview times were 58.6, 244.0 and 145.7 ms respectively. The guard stopped this attempt in the final stage at 767 MiB available. The threshold remained 768 MiB throughout.
+
+### Independent synthetic holdouts
+
+`python -m pytest -q -s tests/test_ml.py -k independent` passed both cases. Each dataset uses a 120-minute training split followed by a 30-minute holdout with six episodes and twelve anomalous minutes. Delay below is the mean over detected episodes.
+
+| Seed and base events/min | Method | Episode hits | Minute recall | F1 | False positive rate | Delay |
+|---|---|---:|---:|---:|---:|---:|
+| 17, 6 | Forest | 4/6 | 66.7% | 0.762 | 5.6% | 60 s |
+| 17, 6 | Three sigma | 6/6 | 100% | 0.960 | 5.6% | 60 s |
+| 91, 15 | Forest | 4/6 | 58.3% | 0.636 | 16.7% | 60 s |
+| 91, 15 | Three sigma | 6/6 | 100% | 0.889 | 16.7% | 60 s |
+
+The ML page displays episode counts and flags when baseline F1 exceeds forest F1. These synthetic examples do not establish live accuracy.
+
+### Recovery and access checks
+
+The recovered journey delivered a real SDK log over an ephemeral loopback HTTP listener, copied a live WAL database, rejected an overwrite and restored into a fresh directory. The API lifespan restarted against the restored data. The test checked the saved ID, a subsequent WebSocket delivery, tenant isolation, scoped search, counts, training, new anomalies, an alert linked to an incident, human verification and PDF/JSON export. Two fixed queries cited the verified incident first. Two unrelated queries returned no citations. The small fixture tests regression behavior only.
+
+Four simultaneous bulk requests replayed the same events alongside two reads. The combined inserted count equaled one batch. The second account saw zero records. Schedule tests cover a leap-month boundary, Monday rollover, ownership, duplicate scans, disable, scope change, out-of-period verification, extreme dates and a 41-application PDF with an accented name.
+
+The isolated Edge suite passed 13 tests in 1.4 minutes including the saved PDF link and mobile layout. The regular database was backed up before upgrading. Both direct and proxied readiness returned revision 0010, WAL, foreign keys and FTS5.
+
+### Clean release verification
+
+The original committed snapshot `b23914b` failed the isolated import. The helper was restored in `0fe1acc`. The first fresh installation exposed a separate Windows short-path mismatch in Vitest. After resolving the temporary directory to its full path, `scripts/verify_release.py --install` passed on `fec2dc6`. A new Python 3.12 environment passed pip dependency checks. The API imported, two Alembic upgrades succeeded and pytest passed 53 backend tests and 16 SDK tests. The existing ML runtime was reused. A fresh npm install added 294 packages. ESLint, eight Vitest tests, TypeScript and the production Vite build passed. The separate 13-test Edge run brings the combined count to 90.
+
+### Final benchmark on schema 0010
+
+After the clean build released memory, the guarded benchmark passed every stage on the updated code. All durations are medians of three in-process requests. The 768 MiB reserve and 90% load guard stayed enabled.
+
+| Events | Added events/s | Search ms | Overview ms | Preview ms | Min available MiB | Storage MiB |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1,000 | 2411.5 | 10.3 | 23.8 | 29.8 | 1020 | 4.08 |
+| 5,000 | 2357.5 | 12.4 | 32.9 | 31.6 | 1018 | 8.19 |
+| 10,000 | 2243.6 | 14.7 | 55.5 | 48.9 | 1010 | 11.92 |
+| 25,000 | 2076.6 | 25.0 | 110.4 | 80.4 | 1021 | 23.39 |
+| 50,000 | 1967.0 | 38.1 | 216.7 | 144.1 | 995 | 42.11 |
+| 100,000 | 581.9 | 67.0 | 440.6 | 265.2 | 877 | 79.89 |
+
+At 100,000 events the individual samples in milliseconds were 67.4, 67.0 and 65.8 for search, 440.6, 438.4 and 441.5 for overview, and 264.4, 265.2 and 266.1 for report preview. Final checks passed for 100,000 total, 10,000 errors, 94 ms p95 in the synthetic data, search matches and zero pending work.

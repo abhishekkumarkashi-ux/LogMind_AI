@@ -17,6 +17,7 @@
 - [x] 12 Trace scoped evidence (logs, alerts, anomalies) through incident lifecycle to resolution and a human-verified solution, with live `/ws/incidents` updates.
 - [x] 13 Retrieve scoped TF-IDF matches and cite evidence. Test offline, provider failure, consent and adversarial text.
 - [x] 14 Validate scheduled periods and scoped PDF, JSON and CSV downloads.
-- [ ] 15 Run the isolated benchmark through 100,000 events when memory allows. Keep the pressure guard enabled.
-- [ ] 16-17 Follow the [implementation plan](IMPLEMENTATION_PLAN.md) in sequence and keep the phase reports current.
-- [ ] 18 Optional distributed work requires stable local acceptance.
+- [x] 15 Complete the guarded 100,000-event benchmark and document memory stops.
+- [x] 16 Verify committed startup, fresh dependency installation, role and ownership checks, concurrent ingestion, browser flows and recovery.
+- [x] 17 Document and exercise local verification, demo, backup and restore. See the [remediation report](REMEDIATION_REPORT.md).
+- [ ] 18 Optional distributed adapters remain outside the local project.

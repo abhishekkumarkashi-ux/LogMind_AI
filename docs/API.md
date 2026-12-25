@@ -235,6 +235,7 @@ All routes live under `/api/v1/reports` and require an authenticated browser ses
 |---|---|
 | GET /preview | Live JSON report snapshot (`application_id`, `period=daily\|weekly\|monthly`, or `start`/`end` inclusive IST dates up to 366 days) |
 | GET /export | Attachment download (`format=pdf\|json\|csv`, same scope/date filters, `X-Content-Type-Options: nosniff`) |
+| GET /schedules/{id}/latest | Downloads the latest saved snapshot in the configured format. Returns 404 for other owners or missing snapshots. |
 | GET /schedules | Lists up to 50 schedules owned by the current user |
 | POST /schedules | Creates a schedule (`201`, unique name per user `409`, foreign app `404`, limit 50) |
 | PATCH /schedules/{id} | Updates name, app scope, period, format, or `enabled` and recomputes `next_run_at` |
@@ -242,3 +243,5 @@ All routes live under `/api/v1/reports` and require an authenticated browser ses
 | POST /schedules/{id}/run | Generates the period report, updates `last_run_at`, advances `next_run_at`, and records an audit event |
 
 PDF exports are generated in pure Python (`%PDF-1.4`, Helvetica Type1 fonts). CSV exports neutralize leading formula characters (`=`, `+`, `-`, `@`, `\t`, `\r`).
+
+Revision 0010 adds nullable `snapshot_at` to schedule metadata. Enabled schedules for active developers and admins run locally at the next IST midnight, Monday or first day of the month. The API checks every 30 seconds. During catch-up only the last completed calendar period is retained. Manual runs use the rolling preview range and replace the snapshot even when automatic execution is disabled. Changing scope or period invalidates the stored snapshot. Verified solutions count currently verified incidents whose verification timestamp falls inside the selected period. Open counts reflect the state at generation time.

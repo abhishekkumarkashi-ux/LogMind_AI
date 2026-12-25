@@ -60,3 +60,11 @@ Generate PDF 1.4 reports in pure Python using built-in Type1 Helvetica fonts rat
 ## Phase 15
 
 Use a single in-process client and serial batches of 100 events to measure ingestion through the normal API and processing worker. Check memory with Windows GlobalMemoryStatusEx before importing the application and throughout the run. Stop at 90% physical memory load or below 768 MiB available, with a separate 1 GiB free disk floor. These are conservative local defaults. Share the SQL nearest-rank p95 query across dashboards and reports to avoid materializing a Python list of all latency samples. SQLite may still sort the matching rows.
+
+## Audit remediation
+
+Revision 0010 supersedes the Phase 14 manual-only execution decision. Run one scheduler in the existing API worker, retain one owner-scoped snapshot per schedule and coalesce missed periods. Manual generation remains available. The PDF paginates all applications and uses explicit Unicode escapes for glyphs outside WinAnsi. Use the JSON or CSV representation when the original script is required.
+
+Keep the 768 MiB reserve and 90% memory stop. Repeat each benchmark query three times and report the median alongside individual timings. A guard stop is incomplete evidence for the current stage.
+
+Use SQLite's backup API and verify integrity and foreign keys in a fresh destination. The release verifier extracts committed sources into temporary storage to catch missing tracked dependencies.
