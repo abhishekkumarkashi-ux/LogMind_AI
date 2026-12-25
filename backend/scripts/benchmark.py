@@ -104,10 +104,14 @@ async def measure(http, state, folder, maximum):
             ("overview", "analytics/overview"),
             ("report", "reports/preview"),
         ]:
-            low = min(low, guard(folder))
-            start = perf_counter()
-            data = (await http.get("/api/v1/" + path)).raise_for_status().json()
-            metrics[name + "_ms"] = round(1000 * (perf_counter() - start), 1)
+            timings = []
+            for _ in range(3):
+                low = min(low, guard(folder))
+                start = perf_counter()
+                data = (await http.get("/api/v1/" + path)).raise_for_status().json()
+                timings.append(round(1000 * (perf_counter() - start), 1))
+            metrics[name + "_ms"] = sorted(timings)[1]
+            metrics[name + "_samples_ms"] = timings
             if name == "search":
                 if not data["items"] or any(r["level"] != "ERROR" for r in data["items"]):
                     raise RuntimeError("Search mismatch")

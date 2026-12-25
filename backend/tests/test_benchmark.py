@@ -22,7 +22,7 @@ def test_benchmark_batch_and_stop(monkeypatch, capsys):
             folder = app.state.settings.data_dir
             # One small fixture batch, then simulate pressure before the next stage.
             monkeypatch.setattr(benchmark, "STAGES", (100, 200))
-            samples = iter([1024] * 6 + [700])
+            samples = iter([1024] * 12 + [700])
 
             def sample(path):
                 assert path == folder

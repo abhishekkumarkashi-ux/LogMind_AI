@@ -65,6 +65,9 @@ def test_reports_preview_exports_schedules_and_isolation():
             )
             await http.post(f"/api/v1/incidents/{inc['id']}/verify", headers=BROWSER, json={})
 
+            old = await http.get(URL + "/preview?start=2000-01-01&end=2000-01-01")
+            assert old.json()["incidents"]["verified_solutions"] == 0
+
             # Date validation.
             assert (
                 await http.get(f"{URL}/preview?start=2026-12-10&end=2026-12-01")
@@ -194,5 +197,53 @@ def test_reports_preview_exports_schedules_and_isolation():
                 await http.delete(f"{URL}/schedules/{sched_id}", headers=BROWSER)
             ).status_code == 204
             assert not (await http.get(f"{URL}/schedules")).json()
+
+    asyncio.run(run())
+
+
+def test_automatic_snapshot_calendar_and_ownership():
+    from datetime import date, timedelta
+
+    from app.services.reports import render_pdf
+    from app.workers.reports import completed_period, scan
+
+    assert completed_period(datetime(2024, 2, 29, 18, 30), "monthly") == (
+        date(2024, 2, 1),
+        date(2024, 2, 29),
+    )
+    assert completed_period(datetime(2026, 12, 27, 18, 30), "weekly") == (
+        date(2026, 12, 21),
+        date(2026, 12, 27),
+    )
+
+    async def run():
+        async with lifespan(app), client() as http, client() as other:
+            ident, headers = await provision(http, "alice")
+            await provision(other, "bob")
+            data = dict(name="Auto", application_id=ident, period="daily", format="json")
+            result = await http.post(URL + "/schedules", headers=BROWSER, json=data)
+            route = URL + "/schedules/" + str(result.json()["id"])
+            latest = route + "/latest"
+            assert (await http.get(latest)).status_code == 404
+            await http.post(PATH, headers=headers, json=log_event(11, "first"))
+            tomorrow = utc_now() + timedelta(days=1)
+            await scan(app.state.engine, tomorrow)
+            first = (await http.get(latest)).json()
+            assert first["logs"]["total"] == 1
+            assert (await other.get(latest)).status_code == 404
+            await http.post(PATH, headers=headers, json=log_event(12, "second"))
+            await scan(app.state.engine, tomorrow)
+            assert (await http.get(latest)).json() == first
+            await http.patch(route, headers=BROWSER, json={**data, "enabled": False})
+            await scan(app.state.engine, tomorrow + timedelta(days=1))
+            assert (await http.get(latest)).json() == first
+            await http.patch(route, headers=BROWSER, json={**data, "period": "monthly"})
+            assert (await http.get(latest)).status_code == 404
+            for day in ("0001-01-01", "9999-12-31"):
+                assert (await http.get(URL + f"/preview?start={day}&end={day}")).status_code == 422
+            row = first["applications"][0]
+            first["applications"] = [{**row, "name": f"Caf\u00e9 {i}"} for i in range(41)]
+            pdf = render_pdf(first)
+            assert b"Caf\xe9 40" in pdf and b"/Count 2" in pdf
 
     asyncio.run(run())

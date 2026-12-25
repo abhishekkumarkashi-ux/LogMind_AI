@@ -1015,6 +1015,9 @@ test("reports preview scoped metrics, download PDF/JSON/CSV and manage schedules
   await expect(page.getByText("Weekly SRE report")).toBeVisible();
   await page.getByRole("button", { name: "Run now", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Weekly SRE report");
+  const saved = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Saved PDF" }).click();
+  expect(await (await saved).failure()).toBeNull();
   await page.getByRole("button", { name: "Disable", exact: true }).click();
   await expect(page.getByRole("button", { name: "Enable", exact: true })).toBeVisible();
   await page.screenshot({ path: "../.runtime/reports.png", fullPage: true });

@@ -6,7 +6,7 @@ import {istDate} from "./api/explorer"
 import "./dashboard.css"
 import "./ml.css"
 
-type Metrics={flagged:number;positives?:number;precision?:number;recall?:number;f1?:number;false_positive_rate?:number;mean_delay_seconds?:number}
+type Metrics={flagged:number;episodes?:number;detected_episodes?:number;positives?:number;precision?:number;recall?:number;f1?:number;false_positive_rate?:number;mean_delay_seconds?:number}
 type Evaluation={training:number;holdout:number;last_training:string;first_test:string;last_test:string;sklearn:string;threshold:number;dataset:string|null;forest:Metrics;baseline:Metrics;features_used:string[]}
 type Version={id:number;created_at:string;cursor:string;scored:number;last_score:number|null;evaluation:Evaluation}
 type Status={state:string;available:number;minimum:number;trainer_available:boolean;model:Version|null;error:string|null;checked_at:string|null}
@@ -30,8 +30,9 @@ return <>
 {ev.dataset&&<p className="synthetic">Synthetic benchmark · {ev.dataset}. These measurements do not estimate production accuracy.</p>}
 <p>{ev.training} training minutes through {date(ev.last_training+"Z")} · {ev.holdout} later test minutes</p>
 <p>{ev.features_used.length} measured features · Scikit-learn {ev.sklearn} · Score threshold {fmt(ev.threshold)}</p>
-<div className="dash-scroll" tabIndex={0}><table><thead><tr>{["Method","Flagged","Precision","Recall","F1","False positive rate","Mean delay (s)"].map(t=><th key={t}>{t}</th>)}</tr></thead>
-<tbody>{[ev.forest,ev.baseline].map((m,i)=><tr key={i}><td>{i?"3σ baseline":"Isolation Forest"}</td><td>{m.flagged}</td><td>{fmt(m.precision)}</td><td>{fmt(m.recall)}</td><td>{fmt(m.f1)}</td><td>{fmt(m.false_positive_rate)}</td><td>{fmt(m.mean_delay_seconds)}</td></tr>)}</tbody></table></div>
+<div className="dash-scroll" tabIndex={0}><table><thead><tr>{["Method","Flagged","Precision","Recall","F1","False positive rate","Episodes detected","Mean delay (s)"].map(t=><th key={t}>{t}</th>)}</tr></thead>
+<tbody>{[ev.forest,ev.baseline].map((m,i)=><tr key={i}><td>{i?"3σ baseline":"Isolation Forest"}</td><td>{m.flagged}</td><td>{fmt(m.precision)}</td><td>{fmt(m.recall)}</td><td>{fmt(m.f1)}</td><td>{fmt(m.false_positive_rate)}</td><td>{m.episodes==null?"—":m.detected_episodes+"/"+m.episodes}</td><td>{fmt(m.mean_delay_seconds)}</td></tr>)}</tbody></table></div>
+{ev.baseline.f1!=null && ev.forest.f1!=null && ev.baseline.f1>ev.forest.f1 && <p>The baseline scored higher on this holdout. Review missed episodes before relying on forest alerts.</p>}
 <p>{ev.forest.positives==null?"No complete ground truth. Only flag counts are available.":ev.forest.positives+" labeled anomalous minutes. Delay measures time to the end of the first flagged minute per detected episode."}</p>
 </>
 }

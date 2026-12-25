@@ -29,6 +29,7 @@ from app.core.security import AttemptWindow, Passwords
 from app.database.connection import make_engine
 from app.ml.engine import Detector
 from app.services.alerts import AlertMonitor
+from app.workers import reports as scheduler
 from app.workers.logs import LogWorker
 
 
@@ -49,9 +50,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     monitor.task = asyncio.create_task(monitor.run())
     detector = app.state.detector = Detector(app.state.engine)
     detector.task = asyncio.create_task(detector.run())
+    stop = asyncio.Event()
+    report_task = asyncio.create_task(scheduler.run(app.state.engine, stop))
     try:
         yield
     finally:
+        stop.set()
+        await report_task
         await detector.close()
         await monitor.close()
         await app.state.log_worker.close()

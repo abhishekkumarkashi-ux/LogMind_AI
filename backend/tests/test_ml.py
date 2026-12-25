@@ -121,3 +121,25 @@ def test_real_training_restart_scoring_and_alert():
                 assert len((await http.get(findings)).json()) == len(results)
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize(("seed", "rate"), [(17, 6), (91, 15)])
+@pytest.mark.usefixtures("migrated")
+def test_independent_holdouts(seed, rate):
+    async def run():
+        async with lifespan(app), client() as http:
+            ident, headers = await provision(http, "holdout")
+            start = minute(datetime.now(UTC)) - timedelta(minutes=180)
+            await send(http, headers, list(generate(start, 150, seed=seed, rate=rate)))
+            result = await http.post(
+                f"/api/v1/ml/train?application_id={ident}", headers=BROWSER, json={}
+            )
+            ev = result.raise_for_status().json()["evaluation"]
+            for method in ("forest", "baseline"):
+                metrics = ev[method]
+                assert metrics["episodes"] == 6 and metrics["positives"] == 12
+                assert 0 <= metrics["false_positive_rate"] <= 1
+                assert 0 <= metrics["detected_episodes"] <= metrics["episodes"]
+                print("holdout", seed, method, metrics)
+
+    asyncio.run(run())
