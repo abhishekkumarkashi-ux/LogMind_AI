@@ -13,6 +13,20 @@ IST = timedelta(minutes=330)
 ERROR = Log.level.in_(("ERROR", "CRITICAL"))
 
 
+async def latency_p95(db: AsyncSession, scope, samples: int) -> float | None:
+    """Fetch only the nearest-rank percentile, excluding missing measurements."""
+    if not samples:
+        return None
+    rank = (95 * samples + 99) // 100
+    return await db.scalar(
+        select(Log.response_time_ms)
+        .where(*scope, Log.response_time_ms.is_not(None))
+        .order_by(Log.response_time_ms)
+        .offset(rank - 1)
+        .limit(1)
+    )
+
+
 @dataclass
 class Window:
     start: datetime
@@ -169,16 +183,7 @@ async def report(db: AsyncSession, owner: int, app_id: int | None, period: Windo
     points, levels, samples, average = await trends(db, scope, period)
     if section == "trends":
         return points
-    p95 = None
-    if samples:
-        rank = (95 * samples + 99) // 100
-        p95 = await db.scalar(
-            select(Log.response_time_ms)
-            .where(*scope, Log.response_time_ms.is_not(None))
-            .order_by(Log.response_time_ms)
-            .offset(rank - 1)
-            .limit(1)
-        )
+    p95 = await latency_p95(db, scope, samples)
     latency = dict(samples=samples, average_ms=average, p95_ms=p95)
     if section == "latency":
         return latency
