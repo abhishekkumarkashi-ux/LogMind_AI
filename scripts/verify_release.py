@@ -17,7 +17,8 @@ def verify(install):
     print("Checking", revision, flush=True)
     archive = subprocess.check_output(["git", "archive", "--format=zip", revision], cwd=ROOT)
     with tempfile.TemporaryDirectory(prefix="logmind-release-") as directory:
-        root = Path(directory)
+        # Vite resolves real paths. Expand Windows short TEMP aliases before invoking npm.
+        root = Path(directory).resolve()
         zipfile.ZipFile(io.BytesIO(archive)).extractall(root)
         backend = root / "backend"
         env = {**os.environ, "LOGMIND_DATA_DIR": str(root / "data"), "PYTHONNOUSERSITE": "1"}
