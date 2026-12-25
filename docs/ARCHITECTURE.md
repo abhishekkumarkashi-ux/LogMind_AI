@@ -66,3 +66,7 @@ One monitor starts with the FastAPI lifespan and checks enabled rules on startup
 ## Assistant
 
 `backend/app/services/assistant.py` provides pure-Python TF-IDF ranking (sublinear TF, smoothed IDF, L2-normalized cosine similarity, mild boost for human-verified incident solutions) plus adversarial-text detection and control-character stripping. `backend/app/api/v1/assistant.py` enforces explicit consent, gathers bounded owner-scoped slices from SQLite, handles offline and external-fallback modes, redacts returned snippets, and logs an `AuditLog` entry without saving raw question text. `frontend/src/Assistant.tsx` lazy-loads `/assistant` and renders citations safely as plain React text.
+
+## Reports
+
+`backend/app/services/reports.py` aggregates owner-scoped log, alert, anomaly, and incident summaries across IST-aligned calendar intervals (up to 366 days) and serializes JSON, formula-safe CSV, and pure-Python PDF 1.4 documents without external rendering libraries. `backend/app/api/v1/reports.py` exposes preview, attachment download, and schedule CRUD/run endpoints backed by `report_schedules` (revision `0009`). `frontend/src/Reports.tsx` lazy-loads `/reports`.

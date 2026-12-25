@@ -63,3 +63,7 @@ Added revision 0008 for `incidents`, `incident_evidence`, and `incident_events`.
 ## 0.13.0 · Assistant
 
 Added pure-Python scoped TF-IDF retrieval (`POST /api/v1/assistant/query`) across owned logs, alerts, anomalies, and incidents with numbered citations, explicit consent enforcement, offline and external-provider fallback modes, adversarial/prompt-injection flagging, redaction, audit logging, and the lazy-loaded `/assistant` page. No database migration or external AI dependency added.
+
+## 0.14.0 · Reports
+
+Added revision 0009 for `report_schedules`, owner-scoped preview and download endpoints (`/api/v1/reports/preview`, `/export` in pure-Python PDF 1.4, JSON, and formula-safe CSV), IST-aligned daily/weekly/monthly schedule CRUD and run-now support, and the lazy-loaded `/reports` workspace.

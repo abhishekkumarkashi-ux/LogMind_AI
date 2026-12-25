@@ -226,3 +226,19 @@ All routes live under `/api/v1/incidents` and require an authenticated session a
 Request fields: `question` (2–500 chars), optional `application_id` (foreign IDs return `404`), `consent` (must be `true`, else `422`), `mode` (`"offline"` default or `"external"`), `allow_fallback` (default `true`), and `limit` (1–10, default `6`).
 
 When `mode="external"` and no external AI provider is configured, `allow_fallback=false` returns `503`, while `allow_fallback=true` returns `200` with `mode="offline_fallback"`, `provider_status="unavailable"`, a warning banner, and local TF-IDF citations. Responses include numbered citations (`C1`, `C2`, …) with `kind`, `ref_id`, `application_id`, `title`, redacted `snippet`, `timestamp`, `score`, `verified`, `flagged` (true when instruction-like text is detected), and source `url`.
+
+## Reports
+
+All routes live under `/api/v1/reports` and require an authenticated browser session. Schedule mutations require Developer or Admin role, trusted Origin, `X-LogMind-Request: 1`, and JSON.
+
+| Method and path | Purpose |
+|---|---|
+| GET /preview | Live JSON report snapshot (`application_id`, `period=daily\|weekly\|monthly`, or `start`/`end` inclusive IST dates up to 366 days) |
+| GET /export | Attachment download (`format=pdf\|json\|csv`, same scope/date filters, `X-Content-Type-Options: nosniff`) |
+| GET /schedules | Lists up to 50 schedules owned by the current user |
+| POST /schedules | Creates a schedule (`201`, unique name per user `409`, foreign app `404`, limit 50) |
+| PATCH /schedules/{id} | Updates name, app scope, period, format, or `enabled` and recomputes `next_run_at` |
+| DELETE /schedules/{id} | Removes an owned schedule (`204`) |
+| POST /schedules/{id}/run | Generates the period report, updates `last_run_at`, advances `next_run_at`, and records an audit event |
+
+PDF exports are generated in pure Python (`%PDF-1.4`, Helvetica Type1 fonts). CSV exports neutralize leading formula characters (`=`, `+`, `-`, `@`, `\t`, `\r`).

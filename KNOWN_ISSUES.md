@@ -28,3 +28,7 @@
 - Incidents require an authenticated application owner; evidence references (`log`, `alert`, `anomaly`) must belong to the same application. Evidence snapshots are captured at attachment time (truncated to 300 characters) and do not automatically update if source rows are later modified or deleted. Incident timelines display the newest 100 events per detail view. Automatic incident creation is not configured yet.
 
 - The local assistant uses pure-Python lexical TF-IDF over bounded recent slices (up to 400 logs, 100 alerts, 100 anomalies, 100 incidents) with no external LLM provider configured. It cannot answer semantic paraphrases lacking shared keywords, and adversarial-text checks are pattern-based (all snippets are still rendered safely as plain React text). External mode intentionally returns `503` when `allow_fallback=false` or `offline_fallback` with citations when `allow_fallback=true`.
+
+- Report schedules store IST-aligned recurrence windows (`daily`, `weekly`, `monthly`) and advance on demand via **Run now**; no background email or cloud upload occurs. Pure-Python PDF generation uses ASCII/Latin-1 Helvetica Type1 text (non-ASCII characters are replaced with spaces) and limits the application list to 40 rows per PDF. Custom ranges are capped at 366 inclusive IST days.
+
+- Phase 15 load measurements require spare memory. The guard samples between operations and cannot detect every transient peak. The isolated benchmark measures a serial workload on Windows, excluding network overhead and concurrent clients.

@@ -17,6 +17,7 @@ import {
   History,
   Bell,
   BrainCircuit,
+  FileText,
   ShieldAlert,
   Sparkles,
   LayoutDashboard,
@@ -94,6 +95,7 @@ function Checks({ sample }: { sample?: Sample }) {
 
 export default function App({
   children,
+  reports = false,
   assistant = false,
   incidents = false,
   ml=false,
@@ -103,6 +105,7 @@ export default function App({
   explorer = false,
 }: {
   children?: React.ReactNode;
+  reports?: boolean;
   assistant?: boolean;
   incidents?: boolean;
   ml?:boolean;
@@ -152,6 +155,7 @@ export default function App({
             aria-label="Applications"
             className={
               children &&
+              !reports &&
               !assistant &&
               !incidents &&
               !ml &&
@@ -191,7 +195,7 @@ export default function App({
             className={alerts ? "active" : ""}
           >
             <Bell />
-            <span>Alerts</span></a><a href="/incidents" aria-label="Incidents" title="Incidents" className={incidents?"active":""}><ShieldAlert/><span>Incidents</span></a><a href="/ml" aria-label="Machine learning" title="Machine learning" className={ml?"active":""}><BrainCircuit/><span>Machine learning</span></a><a href="/assistant" aria-label="Assistant" title="Assistant" className={assistant?"active":""}><Sparkles/><span>Assistant</span>
+            <span>Alerts</span></a><a href="/incidents" aria-label="Incidents" title="Incidents" className={incidents?"active":""}><ShieldAlert/><span>Incidents</span></a><a href="/ml" aria-label="Machine learning" title="Machine learning" className={ml?"active":""}><BrainCircuit/><span>Machine learning</span></a><a href="/assistant" aria-label="Assistant" title="Assistant" className={assistant?"active":""}><Sparkles/><span>Assistant</span></a><a href="/reports" aria-label="Reports" title="Reports" className={reports?"active":""}><FileText/><span>Reports</span>
           </a>
           <a href="/account" title="Account" aria-label="Account">
             <UserRound />
@@ -212,7 +216,7 @@ export default function App({
         <footer>
           <Boxes />
           <span>
-            Local instance<code>v0.13.0</code>
+            Local instance<code>v0.14.0</code>
           </span>
         </footer>
       </aside>
@@ -229,7 +233,9 @@ export default function App({
           <span>Workspace</span>
           <ChevronRight />
           <strong>
-            {assistant
+            {reports
+              ? "Reports"
+              : assistant
               ? "Assistant"
               : incidents
               ? "Incidents"

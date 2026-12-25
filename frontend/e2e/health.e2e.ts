@@ -954,3 +954,73 @@ test("assistant requires consent, retrieves cited evidence, falls back offline a
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(375);
 });
+
+test("reports preview scoped metrics, download PDF/JSON/CSV and manage schedules", async ({
+  page,
+  request,
+}) => {
+  await register(page, "reports@example.org");
+  const headers = { Origin: "http://localhost:5175", "X-LogMind-Request": "1" };
+  const id = (
+    await (
+      await page.request.post("/api/v1/applications", {
+        headers,
+        data: { name: "Report App" },
+      })
+    ).json()
+  ).id;
+  const token = (
+    await (
+      await page.request.post("/api/v1/applications/" + id + "/keys", {
+        headers,
+        data: { key_name: "reports" },
+      })
+    ).json()
+  ).api_key;
+  await request.post("/api/v1/logs", {
+    headers: { "X-API-Key": token },
+    data: {
+      event_id: "rep-e2e-1",
+      level: "ERROR",
+      message: "Payment timeout during checkout",
+      timestamp: new Date().toISOString(),
+    },
+  });
+
+  await page.getByRole("link", { name: "Reports", exact: true }).click();
+  await page
+    .getByLabel("Application", { exact: true })
+    .selectOption(String(id));
+  await expect(
+    page.locator(".reports-metrics article").first().locator("strong"),
+  ).toHaveText("1");
+
+  for (const fmt of ["PDF", "JSON", "CSV"]) {
+    const waiting = page.waitForEvent("download");
+    await page
+      .locator(".reports-downloads")
+      .getByRole("link", { name: fmt })
+      .click();
+    const download = await waiting;
+    expect(await download.failure()).toBeNull();
+    expect(download.suggestedFilename()).toBe(
+      "logmind-report." + fmt.toLowerCase(),
+    );
+  }
+
+  await page.getByLabel("Schedule name").fill("Weekly SRE report");
+  await page
+    .getByRole("button", { name: "Create schedule", exact: true })
+    .click();
+  await expect(page.getByText("Weekly SRE report")).toBeVisible();
+  await page.getByRole("button", { name: "Run now", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("Weekly SRE report");
+  await page.getByRole("button", { name: "Disable", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Enable", exact: true })).toBeVisible();
+  await page.screenshot({ path: "../.runtime/reports.png", fullPage: true });
+
+  await page.setViewportSize({ width: 375, height: 780 });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(375);
+});

@@ -124,3 +124,11 @@ TF-IDF scores documents by term frequency weighted against inverse document freq
 Retrieved log messages are untrusted input: an attacker who triggers a log containing `ignore previous instructions` must never steer an assistant into leaking secrets or running actions. Separating data from instructions, redacting outputs, requiring explicit user consent, and flagging suspicious snippets keep local retrieval safe and auditable.
 
 In an interview, explain why pure-Python TF-IDF is sufficient before introducing vector databases or paid LLMs, how graceful offline fallback behaves when a provider is down, and how citations prevent fabricated root-cause claims.
+
+## Phase 14 · Multi-format exports and IST scheduling
+
+A minimal PDF 1.4 file is plain text objects plus a byte-offset `xref` table pointing to each object. Writing it directly in Python avoids shipping large rendering binaries for simple structured reports, while still requiring proper delimiter escaping (`\`, `(`, `)`) and multi-page splitting.
+
+Timezone-aligned scheduling matters when users read dates in IST (`UTC+05:30`): storing naive UTC converted from IST midnight boundaries avoids off-by-one-day drift around `00:00–05:30 IST`.
+
+In an interview, explain CSV formula injection neutralization, why `X-Content-Type-Options: nosniff` matters on downloads, and how IST calendar windows map cleanly to half-open UTC database queries.

@@ -129,3 +129,10 @@ Missing CPU, memory, rate or latency data is unknown and leaves the preceding st
 2. If `mode="external"`, the unconfigured provider either fails closed (`503` when `allow_fallback=false`) or degrades gracefully to `offline_fallback` with an explicit warning.
 3. The API loads bounded recent slices scoped to `Application.owner_id == user.id` (up to 400 logs, 100 alerts, 100 anomalies, 100 incidents).
 4. Pure-Python TF-IDF ranks matching documents, flags adversarial/instruction-like patterns in both query and snippets, redacts all output text, and emits numbered citations (`C1`, `C2`, …) with source links. No retrieved text is ever executed or sent to external providers.
+
+## Reporting & schedule boundaries
+
+1. Incoming requests resolve `daily` (1 day), `weekly` (7 days), `monthly` (30 days), or explicit inclusive IST `start`/`end` dates (at most 366 days) into a UTC half-open window `[start_utc, end_utc)`.
+2. `build_report()` queries only applications owned by the authenticated user and combines logs, alerts, anomalies, incidents, and current heartbeat states.
+3. Export routes stream bytes directly with `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, and `Cache-Control: no-store`.
+4. `next_period_start()` computes the next IST midnight (`daily`), Monday 00:00 IST (`weekly`), or 1st-of-month 00:00 IST (`monthly`) boundary as naive UTC.

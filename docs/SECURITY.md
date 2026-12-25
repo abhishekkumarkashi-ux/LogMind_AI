@@ -82,3 +82,7 @@ Every incident read and write joins owned applications. Evidence attachments ver
 ## Assistant boundaries
 
 Assistant queries require an authenticated session, browser write guards, and explicit `consent=true`. Every retrieved corpus query filters strictly by `Application.owner_id == user.id` (and optional owned `application_id`). Raw questions are not persisted in `audit_logs`. Returned snippets pass through `redact()` and control-character stripping and render exclusively as React text nodes. Prompt-injection and unsafe instruction patterns in both queries and stored logs are detected and surfaced as `flagged=true` warnings rather than acted upon. No data leaves the loopback server.
+
+## Report boundaries
+
+Report previews, downloads, and schedule operations are strictly owner-scoped (`404` on foreign applications or schedules). Viewer accounts can view and download their own reports but cannot create, modify, run, or delete schedules (`403`). PDF generation escapes string delimiters and strips non-printable bytes; CSV cells prefix formula triggers (`=`, `+`, `-`, `@`, `\t`, `\r`). Downloads disable caching and send `X-Content-Type-Options: nosniff`. No external mail or object storage is contacted.

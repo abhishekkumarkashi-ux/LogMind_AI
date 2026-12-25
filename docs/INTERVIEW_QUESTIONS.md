@@ -111,3 +111,9 @@
 - How do you defend against prompt injection hidden inside application logs? Treat all retrieved text as untrusted data, strip control characters, redact secrets, flag instruction-like patterns with warnings, and render everything as plain text.
 - Why require explicit consent on every query? It makes telemetry access transparent and ensures users consciously opt in before searching across sensitive logs and incidents.
 - How do you verify provider-failure behavior without calling a paid API? `mode="external"` simulates an unavailable provider, returning `503` when `allow_fallback=false` and `offline_fallback` with cited local matches when `allow_fallback=true`.
+
+## Phase 14 · Reports
+
+- Why emit pure-Python PDF 1.4 instead of installing WeasyPrint or ReportLab? It keeps the local footprint lean with zero native library dependencies while still producing standards-compliant downloadable PDFs.
+- How do you protect spreadsheet users when exporting error messages as CSV? Prefix values starting with `=`, `+`, `-`, `@`, `\t`, or `\r` with an apostrophe to prevent formula execution.
+- How are weekly and monthly schedules calculated without timezone drift? Convert current UTC to IST (`+05:30`), find the next Monday or 1st of the month at 00:00 IST, and store that boundary back as UTC.

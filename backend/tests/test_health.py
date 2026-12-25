@@ -37,7 +37,7 @@ def test_migration_and_restart(database):
     command.upgrade(database, "head")
     ready = asyncio.run(check_server()).json()
     assert ready["status"] == "ready"
-    assert ready["revision"] == "0008"
+    assert ready["revision"] == "0009"
     assert ready["journal"] == "wal"
     assert ready["foreign_keys"] is True
     assert ready["installed_at"].endswith("Z")

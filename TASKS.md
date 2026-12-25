@@ -16,5 +16,7 @@
 - [x] 11 Build the training and evaluation pipeline, anomaly detection and ML dashboard. Connect verified anomaly results to alerts.
 - [x] 12 Trace scoped evidence (logs, alerts, anomalies) through incident lifecycle to resolution and a human-verified solution, with live `/ws/incidents` updates.
 - [x] 13 Retrieve scoped TF-IDF matches and cite evidence. Test offline, provider failure, consent and adversarial text.
-- [ ] 14–17 Follow the [implementation plan](IMPLEMENTATION_PLAN.md) in sequence and keep the phase reports current.
+- [x] 14 Validate scheduled periods and scoped PDF, JSON and CSV downloads.
+- [ ] 15 Run the isolated benchmark through 100,000 events when memory allows. Keep the pressure guard enabled.
+- [ ] 16-17 Follow the [implementation plan](IMPLEMENTATION_PLAN.md) in sequence and keep the phase reports current.
 - [ ] 18 Optional distributed work requires stable local acceptance.

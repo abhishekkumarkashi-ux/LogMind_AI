@@ -21,6 +21,7 @@ from app.api.v1 import (
     incidents,
     logs,
     ml,
+    reports,
     streams,
 )
 from app.core.config import ROOT, Settings
@@ -57,7 +58,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await app.state.engine.dispose()
 
 
-app = FastAPI(title="LogMind AI", version="0.13.0", lifespan=lifespan)
+app = FastAPI(title="LogMind AI", version="0.14.0", lifespan=lifespan)
 
 
 @app.middleware("http")
@@ -167,6 +168,7 @@ async def invalid_body(request: Request, exc: RequestValidationError) -> Respons
 
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 app.include_router(ml.router)
+app.include_router(reports.router)
 app.include_router(assistant.router)
 app.include_router(incidents.router)
 app.include_router(alerts.router)

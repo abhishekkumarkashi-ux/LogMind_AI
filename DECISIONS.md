@@ -52,3 +52,11 @@ Store incidents, redacted point-in-time evidence snapshots (`log`, `alert`, `ano
 ## Phase 13
 
 Implement the assistant with pure-Python TF-IDF retrieval over bounded, owner-scoped slices of logs, alerts, anomalies, and incidents (no extra ML dependencies, no external LLM calls, no schema migration). Require explicit per-request `consent=true`, support graceful fallback when `mode="external"` is requested while no provider is configured, flag prompt-injection/instruction-like patterns as untrusted data without executing them, redact all returned snippets, and record an `AuditLog` entry without persisting raw query text.
+
+## Phase 14
+
+Generate PDF 1.4 reports in pure Python using built-in Type1 Helvetica fonts rather than adding ReportLab or WeasyPrint dependencies, keeping memory and installation footprint minimal. Align scheduled periods (`daily`, `weekly`, `monthly`) to IST midnight boundaries stored as naive UTC in `report_schedules` (revision `0009`). Escape CSV formula prefixes (`=`, `+`, `-`, `@`, `\t`, `\r`) and send `X-Content-Type-Options: nosniff` on every export. Keep scheduled report execution manual/local with no external email or cloud delivery.
+
+## Phase 15
+
+Use a single in-process client and serial batches of 100 events to measure ingestion through the normal API and processing worker. Check memory with Windows GlobalMemoryStatusEx before importing the application and throughout the run. Stop at 90% physical memory load or below 768 MiB available, with a separate 1 GiB free disk floor. These are conservative local defaults. Share the SQL nearest-rank p95 query across dashboards and reports to avoid materializing a Python list of all latency samples. SQLite may still sort the matching rows.

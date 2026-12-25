@@ -26,6 +26,7 @@ import Applications from "./Applications";
 import Explorer from "./Explorer";
 import "./session.css";
 
+const Reports = lazy(() => import("./Reports"));
 const Assistant = lazy(() => import("./Assistant"));
 const Incidents = lazy(() => import("./Incidents"));
 const ML=lazy(()=>import("./MachineLearning"))
@@ -382,6 +383,18 @@ export default function Session() {
       <Routes>
         {user ? (
           <>
+            <Route
+              path="/reports"
+              element={
+                <App reports key={user.id}>
+                  <Suspense
+                    fallback={<main role="status">Loading reports…</main>}
+                  >
+                    <Reports user={user.id} writer={user.role !== "viewer"} />
+                  </Suspense>
+                </App>
+              }
+            />
             <Route
               path="/assistant"
               element={

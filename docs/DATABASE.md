@@ -82,3 +82,7 @@ Revision 0007 adds `ml_models` and `anomalies`. `ml_models` stores per-applicati
 ## Phase 12 · Incidents
 
 Revision 0008 adds `incidents`, `incident_evidence`, and `incident_events`. `incidents` tracks status, severity, redacted root cause/resolution, `solution_verified`, verifier/creator user references (`SET NULL`), and timestamps, indexed by `(application_id, id)` and `(application_id, status)`. `incident_evidence` stores point-in-time redacted JSON snapshots keyed by a unique `(incident_id, kind, ref_id)` constraint. `incident_events` stores immutable lifecycle events indexed by `(application_id, id)` and `(incident_id, id)` for timeline display and `/ws/incidents` cursor streaming. Application deletion cascades to all three tables.
+
+## Phase 14 · Reports
+
+Revision 0009 adds `report_schedules` keyed by `owner_id` (`CASCADE`) and optional `application_id` (`CASCADE`), storing `name` (unique per owner), `period` (`daily`, `weekly`, `monthly`), `format` (`pdf`, `json`, `csv`), `enabled`, `last_run_at`, and IST-aligned UTC `next_run_at`, indexed by `(owner_id, id)`. Downgrading to 0008 drops scheduled report definitions.
