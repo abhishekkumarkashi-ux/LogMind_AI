@@ -1,0 +1,354 @@
+.recent .explore-link {
+  font-size: 13px;
+  color: var(--accent);
+  font-weight: 500;
+}
+.explorer {
+  max-width: 1550px;
+  padding-inline: 3vw;
+}
+.xp-line {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.downloads,
+.xp-top,
+.xp-saved,
+.xp-link,
+.event-detail article > .xp-line {
+  font-size: 13px;
+  color: var(--muted);
+}
+.downloads a:hover,
+.xp-link:hover,
+.explore-link:hover {
+  color: white;
+}
+.xp-filters {
+  margin-bottom: 20px;
+}
+.xp-filters > form {
+  display: grid;
+  padding: 20px;
+  gap: 15px;
+}
+.xp-input {
+  display: flex;
+  align-items: center;
+  position: relative;
+  min-width: 180px;
+  flex: 1;
+}
+.xp-input svg {
+  position: absolute;
+  left: 14px;
+  color: var(--muted);
+}
+.xp-filters input,
+.xp-filters select {
+  color: #d9e3fa;
+  height: 39px;
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid #30405a;
+  background: #0b1220;
+  border-radius: 7px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+.xp-filters select {
+  flex: 1;
+  min-width: 134px;
+  cursor: pointer;
+}
+.xp-filters .xp-input input {
+  padding-left: 42px;
+  height: 43px;
+}
+.xp-filters .xp-link,
+.xp-results .xp-link {
+  color: var(--accent);
+  padding: 6px;
+}
+.xp-filters .xp-link:hover,
+.xp-results .xp-link:hover {
+  text-decoration: underline;
+}
+.xp-saved {
+  border-top: 1px solid var(--line);
+  padding: 11px 20px;
+  background: #0e1624;
+}
+.xp-saved select {
+  max-width: 225px;
+  background: transparent;
+  border: none;
+  font-size: 13px;
+}
+.xp-saved option {
+  background: #111927;
+}
+.xp-saved input {
+  max-width: 210px;
+}
+.xp-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: 12px;
+}
+.xp-fields label {
+  font-weight: 500;
+  font-size: 13px;
+  color: #b8c7df;
+}
+.xp-fields input {
+  margin-top: 6px;
+}
+.xp-top {
+  padding: 14px 20px;
+}
+.xp-top strong {
+  color: #e9f0fc;
+  font-size: 16px;
+}
+.xp-top svg {
+  color: var(--accent);
+}
+.xp-top button {
+  margin-left: auto;
+}
+.xp-engine {
+  font:
+    12px Consolas,
+    monospace;
+  background: #172c35;
+  color: #78d9cf;
+  padding: 4px 8px;
+  border-radius: 5px;
+}
+.chips {
+  padding: 0 20px 16px;
+}
+.chips button {
+  display: block;
+  color: #cbcbff;
+  background: #232747;
+  max-width: 100%;
+  font-size: 12px;
+  border-radius: 6px;
+  padding: 5px 8px;
+  text-align: left;
+}
+.xp-scroll {
+  overflow: auto;
+  border-block: 1px solid var(--line);
+}
+.xp-results table {
+  min-width: 830px;
+  font-size: 13px;
+}
+.xp-results th,
+.xp-results td {
+  padding: 13px 12px;
+}
+.xp-results th button {
+  gap: 6px;
+  white-space: nowrap;
+}
+.xp-results th svg {
+  width: 13px;
+  height: 13px;
+}
+.xp-results [aria-sort] {
+  color: #b9baff;
+}
+.xp-results td:first-child {
+  width: 140px;
+  padding-left: 18px;
+}
+.xp-results td:nth-child(3) {
+  width: 150px;
+}
+.xp-results td:nth-child(3) div {
+  font-size: 12px;
+  color: var(--muted);
+}
+.xp-results td strong {
+  font:
+    600 12px Consolas,
+    monospace;
+}
+.xp-results td:last-child {
+  white-space: nowrap;
+}
+.xp-results tr {
+  cursor: pointer;
+}
+.xp-message {
+  min-width: 150px;
+  text-align: left;
+  width: 100%;
+  display: block;
+}
+.xp-message code {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.xp-message mark {
+  background: #5c481c;
+  color: #fff1a9;
+  border-radius: 2px;
+}
+.xp-results .pager button {
+  gap: 6px;
+}
+.explorer button:disabled {
+  cursor: not-allowed;
+}
+.event-detail {
+  margin: 0 0 0 auto;
+  height: 100dvh;
+  max-height: 100dvh;
+  max-width: 100%;
+  width: 565px;
+  background: #101826;
+  color: #ebf2ff;
+  border-left: 1px solid #334157;
+  overflow: auto;
+}
+.event-detail::backdrop {
+  background: #03081199;
+  backdrop-filter: blur(2px);
+}
+.event-detail h2 {
+  position: sticky;
+  top: 0;
+  background: #121c2e;
+  justify-content: space-between;
+  z-index: 1;
+}
+.event-detail article {
+  padding: 22px;
+}
+.event-detail h3 {
+  font-size: 15px;
+  margin-top: 20px;
+}
+.event-detail pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  padding: 15px;
+  background: #080e19;
+  border: 1px solid #222e44;
+  border-radius: 9px;
+  margin: 10px 0;
+}
+.event-detail dl {
+  padding: 0;
+  margin-bottom: 16px;
+}
+.event-detail dl div {
+  gap: 18px;
+  padding: 10px 0;
+  align-items: start;
+}
+.event-detail dt {
+  flex-shrink: 0;
+}
+.event-detail dd {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .shell aside .brand span:not(.logo) {
+    display: none;
+  }
+  .shell nav a {
+    width: 36px;
+    padding: 8px;
+  }
+  .explorer {
+    padding: 20px 13px;
+  }
+  .xp-filters > form,
+  .xp-saved,
+  .xp-top {
+    padding: 14px;
+  }
+  .xp-input {
+    flex-basis: 100%;
+  }
+  .xp-results .xp-scroll {
+    overflow: visible;
+  }
+  .xp-results table,
+  .xp-results tbody,
+  .xp-results thead {
+    display: block;
+    min-width: 0;
+  }
+  .xp-results thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    background: #0b1220;
+    padding: 8px;
+  }
+  .xp-results th {
+    padding: 6px;
+  }
+  .xp-results th:nth-child(4) {
+    display: none;
+  }
+  .xp-results tbody tr {
+    display: flex;
+    gap: 10px;
+    padding: 15px;
+    flex-wrap: wrap;
+    border-top: 1px solid var(--line);
+  }
+  .xp-results tbody td,
+  .xp-results tbody td:first-child,
+  .xp-results tbody td:nth-child(3) {
+    padding: 0;
+    border: none;
+    width: auto;
+    min-width: 0;
+  }
+  .xp-results td:nth-child(3),
+  .xp-results td:nth-child(4) {
+    flex-basis: 100%;
+  }
+  .xp-results td:nth-child(3) div {
+    display: inline;
+    margin-left: 8px;
+  }
+  .xp-results td:nth-child(5)::before {
+    content: "HTTP ";
+  }
+  .xp-results td:nth-child(6)::before {
+    content: "Latency ";
+  }
+  .xp-results .pager {
+    gap: 7px;
+  }
+  .xp-results .pager button {
+    padding: 6px;
+  }
+  .event-detail article {
+    padding: 15px;
+  }
+}
+
+.xp-pending {
+  margin: -6px 0 16px;
+  color: #f6c67a;
+  font-size: 13px;
+}

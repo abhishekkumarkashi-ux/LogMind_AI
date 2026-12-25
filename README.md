@@ -1,0 +1,123 @@
+# LogMind AI
+
+A local observability platform in development. Register an account, sign in and check the browser-to-API path and SQLite readiness. Manage applications and services, generate API keys and verify explicit heartbeats. Send structured logs and inspect recent events. Search and export stored messages from Log Explorer. Follow incoming events in [Live Logs](http://localhost:5175/live). AI is planned for a later phase.
+
+## Run on Windows
+
+Use Python 3.12 with the Windows launcher, Node 24 LTS with npm and Windows PowerShell 5.1. Run from this repository. Installation needs PyPI and npm access. The commands below use a process-only execution policy for the local scripts. Review scripts before running them.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1
+```
+
+Open [Create account](http://localhost:5175/register) and enter a name, email and 15–128 character passphrase. New accounts start as Developers and sign in automatically. Returning users can [sign in](http://localhost:5175/login). Use **Account** for password changes and sign-out. See [account security](docs/SECURITY.md) for local role assignment. On System health select **Run checks**. Look for two new rows from the current time. Compare [direct readiness](http://127.0.0.1:8010/health/ready) with [proxied readiness](http://localhost:5175/health/ready). Both should report `ready` and the same installation time. Explore [OpenAPI](http://127.0.0.1:8010/docs).
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\test.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\stop.ps1
+# Optional browser suite with Microsoft Edge installed and both ports free
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\e2e.ps1
+```
+
+After setup, use start and stop for daily work. Stop before reinstalling. The browser suite uses a new database in Windows Temp and stops its own servers. Restart with start.ps1 to return to your regular workspace. No admin rights, Docker, GPU, cloud account or API key needed.
+
+## Connect an application
+
+1. Sign in and open [Applications](http://localhost:5175/applications). Select **Register application** and choose a name and environment.
+2. Use **Add service** for any named service that will report its own heartbeat.
+3. Select **Generate API key**. Save the one-time value in a secret manager and make it available to the client as LOGMIND_API_KEY. Keep it out of source files.
+4. Run the PowerShell example on the application page. For a named service use the [service example](docs/API.md). Choose **Check now** to refresh the displayed timestamps.
+5. Send a heartbeat every 30 seconds for continuous monitoring. The status becomes stale after 90 seconds without a signal. Rotate or revoke keys from the same page. Rotation immediately invalidates the old key.
+
+## Send a log
+
+Open your application, expand **Send a log with PowerShell** under **Recent logs** and run the example with LOGMIND_API_KEY set in your client environment. Choose **Refresh logs** and expand the row to inspect its sanitized JSON. Normalization can finish shortly after the write. Logs and heartbeat signals are separate. Sending a log does not mark an application connected.
+
+See the [API guide](docs/API.md) for single and bulk writes, validation and retry behavior. To verify recovery with 1,000 synthetic events, stop the regular servers, then run the isolated restart check below. The script starts and stops two local instances in sequence using a temporary database.
+
+```powershell
+& "$env:LOCALAPPDATA\LogMindAI\venv\Scripts\python.exe" scripts/verify_ingestion.py
+```
+
+## Investigate a log
+
+Open [Log Explorer](http://localhost:5175/logs) or choose **Explore** under Recent logs. Enter message words and select **Search**. Select **Filters** for service, environment, status, latency and correlation IDs. Time presets use event timestamps. Custom dates use India Standard Time.
+
+- Click a column header to sort. Use Next and Previous for 25-row pages.
+- Open a message to inspect its metadata and stack trace. Choose **View trace**, **View request** or **Same fingerprint** when available. These actions search the selected application across all time.
+- Choose **Save filter** to name a set of criteria. Saved searches are private to your account. Relative time windows advance when you run them again.
+- Use **CSV** or **JSON** to download every row matching the applied filters at download time. Apply pending changes first. Keep downloaded logs private.
+
+See [API parameters](docs/API.md) and [FTS5 fallback behavior](docs/DATABASE.md). The isolated restart check also verifies a keyword search and compares both export formats.
+
+## Local files and troubleshooting
+
+- Setup copies missing .env files from each example, installs the locked frontend and constrained Python dependencies and migrates the database. Local overrides persist on repeat runs.
+- Python lives under `%LOCALAPPDATA%\LogMindAI\venv`. The default database is `%LOCALAPPDATA%\LogMindAI\data\logmind.sqlite3`. Each Windows account shares this installation across checkouts. Keep it outside all sync folders.
+- Port busy? Check the owning process with `Get-NetTCPConnection -LocalPort 8010,5175 -State Listen`. Stop this project's instance with stop.ps1, or free the required port yourself after identifying its owner.
+- For startup errors, inspect `.runtime\api.err.log` and `.runtime\web.err.log`. For a stale schema, stop the project, back up the data directory while offline and rerun setup. Avoid deleting the database.
+- If the page appears degraded, compare direct and proxied health. Confirm the target in frontend/.env and restart Vite. Only public configuration belongs there.
+- Missing launcher? Install Python 3.12 with py or put Python 3.12 on PATH when py is absent. Check `py -0p`, `node -v` and `npm.cmd -v`.
+
+See [phase reports](PROJECT_STATUS.md), [tests](TEST_REPORT.md), [limitations](KNOWN_ISSUES.md), [architecture](docs/SYSTEM_DESIGN.md), [learning guide](docs/LEARNING_GUIDE.md) and [plan](IMPLEMENTATION_PLAN.md).
+
+## Live Logs
+
+Sign in and open Applications. Choose an application and follow the Live link above its recent events, or pick an application on /live. Send logs using the example on the application page. Search matches messages, event IDs and services in memory. Expand a row to inspect JSON. Expansion turns off auto-scroll so the row stays in place.
+
+Pause disconnects the socket. Resume fetches missed rows and reconnects. Clear empties the local buffer and retains the cursor. Reloading loads recent records from SQLite again. See the [stream protocol](docs/API.md).
+
+## Dashboard
+
+Open [Dashboard](http://localhost:5175/dashboard) after sign-in. Pick all applications or one application, then choose today, the last 7 or 30 calendar days, or a custom IST range of up to 366 days. The dashboard uses stored event timestamps. A log sent today with an old timestamp appears in the historical range for that timestamp.
+
+Charts refresh every 15 seconds in the foreground. Use Refresh for an immediate check. Expand the data table to read exact bucket values. Switch Current health to Services for heartbeat status by service. Health always represents the present. [Analytics API and calculation details](docs/API.md).
+
+## Top-K rankings
+
+Open [Top-K rankings](http://localhost:5175/analytics) directly or use the link in Dashboard. Choose an application, a ranking metric, a time window and Top 5, 10, 25 or a custom limit of 1–100. The window chart compares seven overlapping periods. The ranked list uses only the last period.
+
+For endpoint rankings add `"metadata":{"endpoint":"/users/{id}"}` and `"response_time_ms":42` to a log. Supply the route template without a query string. HTTP rankings use status_code. The [API guide](docs/API.md) describes all five categories and the [learning guide](docs/LEARNING_GUIDE.md) explains the heap and deque.
+
+## Python SDK
+
+From the repository root, install the local package into your client environment with `python -m pip install ./sdk/python`. Use Python 3.11 or newer. Set LOGMIND_API_KEY in the client process environment. Create a key in Applications, then open the Python SDK instructions under Recent logs.
+
+```python
+import os
+from logmind_sdk import LogMind
+
+with LogMind(api_key=os.environ["LOGMIND_API_KEY"]) as client:
+    client.heartbeat()
+    client.info("Application started", source="python")
+print(client.stats)
+```
+
+The [SDK guide](sdk/python/README.md) covers optional metrics, FastAPI, Python logging, retries, counters and five standalone examples. Verify delivery in Live Logs and connection status in Applications.
+
+## Alerts
+
+Open [Alerts](http://localhost:5175/alerts), select an application and choose Rules → New rule. To test, choose Error count above 0 with a 60-second window. Submit one ERROR using your application key. Check Active, then Acknowledge and Investigate. Resolve manually or allow the event to age out. History keeps the episode, and Notifications records each transition including recovery.
+
+Rules check stored data on creation and after each three-second evaluation interval. Cooldown starts when an alert opens. Manual resolution suppresses repeats until the condition clears. App heartbeat rules require the explicit heartbeat API or SDK heartbeat. CPU and memory rules use the optional SDK measurements. Dashboard and in-app notifications are enabled. Nothing is sent to external providers. [Rule reference](docs/API.md).
+
+## Machine learning
+
+Install the optional CPU training environment once with `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup-ml.ps1` (uses Python 3.13 in `%LOCALAPPDATA%\LogMindAI\ml-venv`). Open [Machine learning](http://localhost:5175/ml), choose an application with at least 60 complete, nonempty one-minute windows over the last 30 days and select **Train model**. Training runs an 80/20 time-split Isolation Forest and compares it against a 3σ baseline.
+
+To test with opt-in synthetic scenarios on a dedicated demo application, set `LOGMIND_DEMO_API_KEY` and run:
+
+```powershell
+& "$env:LOCALAPPDATA\LogMindAI\venv\Scripts\python.exe" backend/scripts/synthetic.py --send --minutes 150
+```
+
+Keep synthetic datasets separate from live data. After training, the detector scores newly completed minutes every 15 seconds and displays deviations in the Anomaly timeline. Create an alert rule with **Detected anomalies** (`anomaly_count`) above `0` in [Alerts](http://localhost:5175/alerts) to turn verified detections into alerts. [ML API reference](docs/API.md).
+
+## Incidents
+
+Open [Incidents](http://localhost:5175/incidents) or follow **Open incident →** from an alert or ML anomaly. Select an application, open an incident, and attach scoped evidence (`log`, `alert`, or `anomaly`). Move through **Investigate**, **Mitigate**, and **Resolve** (which requires a resolution summary), then select **Verify solution** to record a human-verified fix. Editing the root cause or resolution, or reopening the incident, resets verification until reviewed again. Live updates arrive over `/ws/incidents`. [Incident API reference](docs/API.md).
+
+## Assistant
+
+Open [Assistant](http://localhost:5175/assistant), optionally pick an application, check the explicit consent box, and ask a question about errors, timeouts, anomalies, or verified fixes. Retrieval runs 100% locally with TF-IDF across your owned records and returns numbered citations (`C1`, `C2`, …) with source links. External mode demonstrates graceful offline fallback when no provider is configured, and instruction-like text is flagged as untrusted data. [Assistant API reference](docs/API.md).

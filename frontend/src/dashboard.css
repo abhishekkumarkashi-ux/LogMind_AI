@@ -1,0 +1,246 @@
+.dash {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.dash-head,
+.dash-controls,
+.dash-metrics article div,
+.dash-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.dash-head,
+.dash-error {
+  justify-content: space-between;
+}
+.dash-controls {
+  max-width: 100%;
+  gap: 7px;
+}
+.dash-controls select,
+.dash-controls input,
+.dash-controls button {
+  color-scheme: dark;
+  background: #101929;
+  border: 1px solid var(--line);
+  padding: 9px 11px;
+  border-radius: 8px;
+  max-width: 100%;
+  color: #dae6ff;
+}
+.dash-controls button:hover,
+.dash-controls button[aria-pressed="true"] {
+  background: #242e56;
+  border-color: #6366f1;
+}
+.dash h2 {
+  font-size: 16px;
+  font-weight: 600;
+}
+.dash p,
+.dash small,
+.dash-metrics article div {
+  color: #a5b5cf;
+  font-size: 12px;
+}
+.dash p {
+  margin: 8px 0 14px;
+}
+.dash .dash-caption {
+  margin: 10px 0 22px;
+}
+.dash a {
+  color: #72dfdf;
+}
+.dash [role="alert"] {
+  color: #ff939c;
+}
+.dash-metrics,
+.dash-grid {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.dash-metrics {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.dash-grid {
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+}
+.dash-metrics article,
+.dash-panel {
+  background: #111a2a;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 18px;
+  min-width: 0;
+}
+.dash > .dash-panel {
+  margin-bottom: 14px;
+}
+.dash-metrics strong {
+  display: block;
+  font-size: clamp(19px, 1.8vw, 28px);
+  font-weight: 600;
+  margin: 10px 0 4px;
+  letter-spacing: -0.6px;
+}
+.dash-metrics svg {
+  color: #9b9cff;
+}
+.dash-metrics article:nth-child(3) svg {
+  color: #ff858e;
+}
+.dash-plot {
+  height: 210px;
+  margin: 14px 0 0 -10px;
+}
+.dash-level {
+  display: grid;
+  grid-template-columns: 65px 1fr auto;
+  font-size: 12px;
+  align-items: center;
+  gap: 12px;
+  margin-top: 23px;
+  color: #bdcbe3;
+}
+.dash-level div,
+.dash-level i,
+.health-bar {
+  display: block;
+  height: 7px;
+  background: #233049;
+  border-radius: 5px;
+}
+.dash-error {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.dash-error code {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.dash-error b {
+  color: #ff8795;
+}
+.dash-scroll {
+  overflow: auto;
+  max-height: 330px;
+}
+.dash table {
+  width: 100%;
+  text-align: right;
+  white-space: nowrap;
+}
+.dash td,
+.dash th {
+  padding: 11px 9px;
+  border-bottom: 1px solid var(--line);
+}
+.dash th {
+  position: sticky;
+  top: 0;
+  background: #111a2a;
+  color: #aebed7;
+  font-weight: 500;
+}
+.dash td:first-child,
+.dash th:first-child {
+  text-align: left;
+}
+.dash td small {
+  display: block;
+}
+.dash summary {
+  cursor: pointer;
+}
+.dash .connected {
+  color: #52ddae;
+}
+.dash .waiting {
+  color: #90a1bf;
+}
+.dash .stale {
+  color: #ffc065;
+}
+.dash .health-bar {
+  display: flex;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+.dash .health-bar span {
+  background: currentColor;
+}
+@media (max-width: 1190px) {
+  .dash-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 825px) {
+  .dash-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dash-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dash-metrics article,
+  .dash-panel {
+    padding: 13px;
+  }
+  .dash-metrics article:last-child {
+    grid-column: 1/-1;
+  }
+}
+
+.dash small {
+  margin: 0;
+  letter-spacing: normal;
+  font-weight: 400;
+}
+.dash h2 {
+  padding: 0;
+  border: 0;
+  min-height: 0;
+}
+.dash-head small {
+  display: flex;
+  gap: 14px;
+}
+.dash td span {
+  display: inline;
+  background: transparent;
+}
+.dash-metrics article div {
+  gap: 7px;
+}
+
+.dash .dash-metrics small {
+  display: block;
+}
+@media (max-width: 510px) {
+  .dash-head > .dash-controls {
+    width: 100%;
+  }
+  .dash-controls select:first-child {
+    flex: 1;
+    min-width: 100px;
+  }
+  .dash-controls select,
+  .dash-controls button {
+    padding-inline: 7px;
+  }
+  .dash-scroll table {
+    min-width: 510px;
+  }
+}
+
+.dash .rank-link {
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #132930;
+  margin-right: auto;
+}

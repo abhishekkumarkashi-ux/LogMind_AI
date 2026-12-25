@@ -1,0 +1,124 @@
+.alert-banner,
+.alert-toast,
+.alerts h1,
+.alert-list article,
+.alerts button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dash .alert-banner {
+  background: #121e31;
+  border: 1px solid #293851;
+  border-radius: 10px;
+  padding: 13px 16px;
+  color: #c8d6f0;
+  margin-bottom: 15px;
+  flex-wrap: wrap;
+}
+.alert-banner span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  max-width: 55%;
+  font-size: 12px;
+}
+.alert-banner b {
+  color: #61daca;
+  margin-left: auto;
+}
+.alert-toast {
+  position: fixed;
+  right: 18px;
+  bottom: 20px;
+  z-index: 30;
+  border-radius: 10px;
+  background: #1a273d;
+  border: 1px solid #495878;
+  padding: 14px;
+  color: #deebff;
+  width: min(370px, 90vw);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  box-shadow: 0 10px 30px #0006;
+}
+.alert-toast strong {
+  display: block;
+  color: #8fe8db;
+  margin-bottom: 5px;
+}
+.alert-toast button {
+  margin-left: auto;
+  padding: 6px;
+}
+.alert-list article {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.alert-list article:last-of-type {
+  border: 0;
+}
+.alert-list article > div {
+  min-width: 0;
+}
+.alert-list article p {
+  margin: 6px 0;
+}
+.alert-list article small {
+  display: block;
+  margin-bottom: 6px;
+}
+.alert-list .level-HIGH,
+.alert-list .level-CRITICAL {
+  color: #ff8b99;
+}
+.alert-list .level-MEDIUM {
+  color: #ffcf74;
+}
+.alert-tabs {
+  margin: 22px 0 14px;
+}
+.rule-form label {
+  display: grid;
+  gap: 6px;
+  color: #bdcde4;
+  flex: 1 1 145px;
+  min-width: 0;
+}
+.rule-form h2 {
+  margin-bottom: 16px;
+}
+.rule-form .dash-controls {
+  gap: 12px;
+}
+.rule-form input,
+.rule-form select {
+  width: 100%;
+  min-width: 0;
+}
+@media (min-width: 641px) {
+  .shell aside {
+    overflow-y: auto;
+  }
+}
+@media (max-width: 640px) {
+  aside nav a[href="/#history"] {
+    display: none;
+  }
+  .alert-banner span {
+    max-width: 100%;
+    order: 3;
+  }
+  .alerts .dash-controls {
+    width: 100%;
+  }
+  .alerts .alert-tabs button {
+    font-size: 12px;
+    padding: 7px;
+  }
+  .alert-list .dash-controls select {
+    max-width: 100%;
+  }
+}

@@ -1,0 +1,10 @@
+.ml>.dash-head{margin-bottom:22px}
+.ml progress{width:100%;height:8px;accent-color:#69d8cf}
+.ml .ml-status{display:flex;gap:14px;align-items:center;margin-top:15px;color:#acc1db;flex-wrap:wrap}
+.ml-status b{background:#242e56;color:#bec6ff;text-transform:capitalize;padding:5px 10px;border-radius:6px}
+.ml .synthetic{color:#ffcd82;background:#332818;padding:10px;border-radius:7px}
+.ml details{padding:14px 0;border-bottom:1px solid var(--line)}
+.ml details:last-child{border:0}
+.ml summary{font-weight:500;color:#c2cfff}
+.ml .dash-panel p{line-height:1.6}
+.ml .dash-head h2{display:flex;gap:8px}
