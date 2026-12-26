@@ -198,7 +198,7 @@ All routes require an authenticated browser session and application ownership. `
 | GET /api/v1/ml/evaluation?application_id=1 | Lists up to 20 model versions descending by ID (`before_id` cursor supported), excluding tree artifacts |
 | GET /api/v1/anomalies?application_id=1 | Lists up to 30 detected anomaly findings descending by ID (`before_id` cursor supported) with score, severity, description, deviations and evidence |
 
-Training extracts 12 minute-level features: `log_count`, `error_count`, `error_rate`, `warning_count`, `critical_count`, `average_ms`, `p95_ms`, `cpu_percent`, `memory_percent`, `request_rate`, `db_latency_ms` and `unique_errors`. Evaluation compares the exported Isolation Forest against a 3σ baseline and reports precision, recall, F1, false-positive rate, episodes and mean detection delay when complete synthetic labels (`metadata.logmind_truth`) are present.
+Training extracts 12 minute-level features: `log_count`, `error_count`, `error_rate`, `warning_count`, `critical_count`, `average_ms`, `p95_ms`, `cpu_percent`, `memory_percent`, `request_rate`, `db_latency_ms` and `unique_errors`. Evaluation compares the exported Isolation Forest, a 3σ baseline and the active hybrid decision and reports precision, recall, F1, false-positive rate, episodes and mean detection delay when complete synthetic labels (`metadata.logmind_truth`) are present.
 
 ## Incidents
 
@@ -245,3 +245,13 @@ All routes live under `/api/v1/reports` and require an authenticated browser ses
 PDF exports are generated in pure Python (`%PDF-1.4`, Helvetica Type1 fonts). CSV exports neutralize leading formula characters (`=`, `+`, `-`, `@`, `\t`, `\r`).
 
 Revision 0010 adds nullable `snapshot_at` to schedule metadata. Enabled schedules for active developers and admins run locally at the next IST midnight, Monday or first day of the month. The API checks every 30 seconds. During catch-up only the last completed calendar period is retained. Manual runs use the rolling preview range and replace the snapshot even when automatic execution is disabled. Changing scope or period invalidates the stored snapshot. Verified solutions count currently verified incidents whose verification timestamp falls inside the selected period. Open counts reflect the state at generation time.
+
+## Hybrid decisions
+
+New training responses add `evaluation.hybrid` alongside `forest` and `baseline`. All three use the same held-out minutes. Without complete labels they report flag counts only. The anomaly field `anomaly_score` remains the raw forest score. `evidence_json.threshold` is its training cutoff. Compare these only to interpret the forest component. A range alert can fire below that cutoff.
+
+- `range_deviation` identifies a value outside its training range and more than three population standard deviations from its training mean. A changed constant feature qualifies. Missing or never-observed values are excluded.
+- `corroborated_forest` requires a forest score above its training cutoff and deviations over two standard deviations in at least two distinct signal groups. Error counts, critical counts, error rate and unique errors count as one group. Mean and p95 latency share another. Log count and request rate share another.
+- `isolation_forest` remains the trigger for legacy artifacts. Retraining creates a new version without changing historical findings.
+
+The first qualifying range signal takes precedence. New evidence includes `trigger` and up to four deviations. The public `anomaly_type` carries the same trigger.

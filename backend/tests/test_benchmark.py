@@ -49,3 +49,18 @@ def test_benchmark_batch_and_stop(monkeypatch, capsys):
             assert (await http.get("/api/v1/analytics/overview")).json()["total"] == 100
 
     asyncio.run(run())
+
+
+def test_load_batch_and_request_percentiles():
+    from scripts.soak import summary
+
+    samples = benchmark.batch(100, 20)
+    assert len(samples) == 20
+    assert len({e["event_id"] for e in samples}) == 20
+    assert sum(e["level"] == "ERROR" for e in samples) == 2
+    assert summary([i / 1000 for i in range(100, 0, -1)]) == {
+        "requests": 100,
+        "p50_ms": 50,
+        "p95_ms": 95,
+        "p99_ms": 99,
+    }

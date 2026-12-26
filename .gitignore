@@ -21,3 +21,6 @@ test-results/
 
 *.egg-info/
 sdk/python/build/
+
+# Local reviewer source archives and checksum manifests
+/review/

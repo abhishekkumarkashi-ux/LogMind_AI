@@ -132,3 +132,24 @@ def test_request_guards_and_rate_limit():
             assert (await http.post("logout")).status_code == 401
 
     asyncio.run(run())
+
+
+def test_private_api_response_policy():
+    async def run():
+        async with lifespan(app), client() as http:
+            responses = [
+                await http.get("me"),
+                await http.post("register", json=ACCOUNT, headers={"Origin": "http://example.org"}),
+                await http.post("register", json={}),
+                await http.post("register", json=ACCOUNT),
+                await http.get("me"),
+            ]
+            assert [r.status_code for r in responses] == [401, 403, 422, 201, 200]
+            for response in responses:
+                assert response.headers["cache-control"] == "no-store"
+                assert response.headers["x-content-type-options"] == "nosniff"
+                assert response.headers["referrer-policy"] == "no-referrer"
+                assert response.headers["x-frame-options"] == "DENY"
+                assert CREDENTIALS["password"] not in response.text
+
+    asyncio.run(run())

@@ -32,3 +32,6 @@
 - Automatic reports require a running API and an active writer account. Only the latest snapshot is retained. The PDF uses WinAnsi Helvetica and represents unsupported glyphs with explicit Unicode escapes. Use JSON or CSV for original Unicode text. Custom ranges are capped at 366 inclusive IST days.
 
 - Phase 15 load measurements require spare memory. The guard samples between operations and cannot detect every transient peak. The isolated benchmark measures a serial workload on Windows, excluding network overhead and concurrent clients.
+
+- The hybrid decision can flag changes in a previously constant signal. Synthetic episode recall does not establish field accuracy. Earlier trained models use forest-only inference until retraining.
+- The optional distributed deployment and independent review remain unverified. System-wide memory pressure can interrupt the multiprocess exercise even when its event rate is reduced. See [current evidence](VALIDATION_REPORT.md).

@@ -64,7 +64,7 @@ async def provision(http):
     return {"X-API-Key": key["api_key"]}
 
 
-def batch(offset):
+def batch(offset, size=100):
     stamp = datetime.now(UTC).isoformat()
     return [
         dict(
@@ -74,7 +74,7 @@ def batch(offset):
             level="ERROR" if i % 10 == 0 else "INFO",
             message="Checkout timeout" if i % 10 == 0 else "Checkout complete",
         )
-        for i in range(offset, offset + 100)
+        for i in range(offset, offset + size)
     ]
 
 

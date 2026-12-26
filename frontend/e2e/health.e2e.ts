@@ -732,6 +732,7 @@ test("machine learning trains a model, evaluates holdout, detects anomalies and 
   });
   await expect(page.locator(".ml-status b")).toHaveText("trained");
   await expect(page.getByText(/Synthetic benchmark/).first()).toBeVisible();
+  await expect(page.getByText("Hybrid (active)", { exact: true })).toBeVisible();
   await expect(page.getByText("No detections on this page.")).toBeVisible();
   expect(
     (
@@ -771,6 +772,7 @@ test("machine learning trains a model, evaluates holdout, detects anomalies and 
     timeout: 40000,
   });
   await finding.click();
+  await expect(page.getByText(/range deviation|corroborated forest/).first()).toBeVisible();
   await expect(page.getByText(/Investigation suggestion/).first()).toBeVisible();
   await page.screenshot({ path: "../.runtime/ml.png", fullPage: true });
   await page.setViewportSize({ width: 375, height: 780 });

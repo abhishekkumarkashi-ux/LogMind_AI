@@ -6,7 +6,7 @@ import statistics
 import sys
 from datetime import datetime
 
-from .score import deviations, score, vector
+from .score import decide, deviations, score, vector
 
 
 def expected(n):
@@ -103,6 +103,7 @@ def train(rows, names):
         medians=medians,
         means=means,
         scales=scales,
+        bounds={n: [min(c), max(c)] for n, c in zip(names, columns, strict=True) if c},
         threshold=float(-estimator.offset_),
         divisor=48 * expected(estimator.max_samples_),
         trees=[export_tree(t.tree_) for t in estimator.estimators_],
@@ -125,6 +126,13 @@ def train(rows, names):
         threshold=model["threshold"],
         max_export_error=float(error),
         forest=metrics(holdout, flags),
+        hybrid=metrics(
+            holdout,
+            [
+                decide(model, r["values"], s)[0] is not None
+                for r, s in zip(holdout, scores[split:], strict=True)
+            ],
+        ),
         baseline=metrics(holdout, baseline),
         dataset=rows[0]["dataset"],
         features_used=[n for n, c in zip(names, columns, strict=True) if c],

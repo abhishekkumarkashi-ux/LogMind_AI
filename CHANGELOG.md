@@ -73,3 +73,8 @@ Added revision 0009 for `report_schedules`, owner-scoped preview and download en
 Added the Phase 15 isolated Windows benchmark with memory and disk guards. Report previews now fetch only the ranked latency value from SQLite. A guarded load run reached 100,000 events.
 
 Revision 0010 adds automatic local report snapshots and saved downloads. Reports now count verification dates within the selected period and paginate all applications. Added verified database copying, an isolated release checker, an SDK-to-report acceptance test, concurrent delivery coverage and two synthetic ML holdouts.
+
+## Local validation follow-up
+
+- New models use a hybrid decision with training-only ranges and corroborated forest scores. The ML page displays forest, baseline and hybrid metrics. Earlier versions retain forest-only inference.
+- Added response-header checks for success and rejected requests, separate HTTP producers, concurrent read and reconciliation checks, and a local source archive with reviewer instructions and per-file digests.

@@ -1,6 +1,6 @@
 # LogMind AI
 
-[Audit follow-up and local acceptance results](REMEDIATION_REPORT.md)
+[Latest validation results](VALIDATION_REPORT.md) · [Independent review brief](docs/REVIEWER_HANDOFF.md)
 
 A local observability platform in development. Register an account, sign in and check the browser-to-API path and SQLite readiness. Manage applications and services, generate API keys and verify explicit heartbeats. Send structured logs and inspect recent events. Search and export stored messages from Log Explorer. Follow incoming events in [Live Logs](http://localhost:5175/live). Train local anomaly models, manage incidents and retrieve cited evidence with the offline assistant.
 
@@ -106,7 +106,7 @@ Rules check stored data on creation and after each three-second evaluation inter
 
 ## Machine learning
 
-Install the optional CPU training environment once with `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup-ml.ps1` (uses Python 3.13 in `%LOCALAPPDATA%\LogMindAI\ml-venv`). Open [Machine learning](http://localhost:5175/ml), choose an application with at least 60 complete, nonempty one-minute windows over the last 30 days and select **Train model**. Training runs an 80/20 time-split Isolation Forest and compares it against a 3σ baseline.
+Install the optional CPU training environment once with `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup-ml.ps1` (uses Python 3.13 in `%LOCALAPPDATA%\LogMindAI\ml-venv`). Open [Machine learning](http://localhost:5175/ml), choose an application with at least 60 complete, nonempty one-minute windows over the last 30 days and select **Train model**. New models use a hybrid detector. The earliest 80% of complete minutes determine the forest, observed ranges, means and standard deviations. The remaining minutes compare the active policy with the forest alone and a three-sigma baseline. Existing models keep their original behavior until you choose **Retrain model**.
 
 To test with opt-in synthetic scenarios on a dedicated demo application, set `LOGMIND_DEMO_API_KEY` and run:
 
@@ -183,3 +183,11 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1
 From the project root run `& "$env:LOCALAPPDATA\LogMindAI\venv\Scripts\python.exe" scripts/verify_release.py --install`. This checks the committed Git revision in temporary storage, creates a new Python 3.12 environment, installs backend and web dependencies, and reuses the installed Python 3.13 ML environment. It exercises registration, SDK delivery, backup and recovery, stream delivery, search, analytics, training, anomaly alerts, incident evidence, verified resolution, retrieval, report downloads and account isolation. No live application data is needed.
 
 For the same demonstration from working files use `Push-Location backend`, then `& "$env:LOCALAPPDATA\LogMindAI\venv\Scripts\python.exe" -m pytest -v tests/test_acceptance.py`, then `Pop-Location`. Run the Edge suite separately with the normal servers stopped using `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\e2e.ps1`.
+
+## Local validation and independent review
+
+- [Latest detector comparison and test results](VALIDATION_REPORT.md)
+- [Run the guarded multiprocess HTTP test](docs/LOCAL_DEPLOYMENT.md)
+- [Independent reviewer instructions](docs/REVIEWER_HANDOFF.md)
+
+The application runs as one local API worker. The load test starts two producer processes on the same Windows machine using a temporary database. Optional distributed deployment remains a separate staging exercise. To regenerate the review archive from a clean Git checkout, run `& "$env:LOCALAPPDATA\LogMindAI\venv\Scripts\python.exe" scripts/package_review.py`. The files stay in the local `review` directory.

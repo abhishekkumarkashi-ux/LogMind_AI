@@ -457,3 +457,7 @@ Added recovery, concurrent ingestion, tenant isolation and the SDK-to-report jou
 ## Phase 17
 
 The [README](README.md) documents clean verification, demo, backup, restoration into a separate directory and returning to the original installation. The recovery test uses a disposable database and the same copy utility as the written procedure. Real traffic and multi-worker deployment are outside local acceptance.
+
+## Local validation after acceptance
+
+The [latest validation report](VALIDATION_REPORT.md) records the hybrid detector comparison and resource-guarded HTTP trials. New training enables the hybrid policy. Historical models retain their original behavior. The [review handoff](docs/REVIEWER_HANDOFF.md) is ready for an authorized assessor. The owner requested local testing only. The optional multi-host deployment and independent assessment are still open.

@@ -71,6 +71,15 @@ async def protect_api(request: Request, call_next: RequestResponseEndpoint) -> R
     path = request.url.path.rstrip("/")
     if not path.startswith("/api/v1/"):
         return await call_next(request)
+    response = await dispatch_api(request, call_next, path)
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["X-Frame-Options"] = "DENY"
+    return response
+
+
+async def dispatch_api(request: Request, call_next: RequestResponseEndpoint, path: str) -> Response:
     writing_logs = request.method == "POST" and path in {"/api/v1/logs", "/api/v1/logs/bulk"}
     if request.method in {"POST", "PATCH", "DELETE"}:
         origin = request.headers.get("origin")
@@ -113,12 +122,10 @@ async def protect_api(request: Request, call_next: RequestResponseEndpoint) -> R
     if writing_logs:
         request.app.state.log_requests += 1
     try:
-        response = await call_next(request)
+        return await call_next(request)
     finally:
         if writing_logs:
             request.app.state.log_requests -= 1
-    response.headers["Cache-Control"] = "no-store"
-    return response
 
 
 @app.exception_handler(RequestValidationError)

@@ -88,3 +88,9 @@ Assistant queries require an authenticated session, browser write guards, and ex
 Report previews, downloads, and schedule operations are strictly owner-scoped (`404` on foreign applications or schedules). Viewer accounts can view and download their own reports but cannot create, modify, run, or delete schedules (`403`). PDF generation escapes string delimiters and strips non-printable bytes; CSV cells prefix formula triggers (`=`, `+`, `-`, `@`, `\t`, `\r`). Downloads disable caching and send `X-Content-Type-Options: nosniff`. No external mail or object storage is contacted.
 
 Saved report snapshots and backups contain owner data. Automatic generation requires an active Developer or Admin. Disabling a schedule keeps its latest snapshot available to the owner. Deleting the schedule deletes the saved snapshot. Backups contain session data and must remain private outside synchronized folders.
+
+## Local verification and review
+
+Handled API responses under `/api/v1/` include `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and `X-Frame-Options: DENY`, including middleware rejections. This response policy does not cover the Vite document, WebSockets or failures before routing.
+
+The [review brief](REVIEWER_HANDOFF.md) is provided for an independent assessor. Internal regression results do not constitute independent sign-off. Use `scripts/package_review.py` with the project interpreter from a clean committed checkout to create a local source ZIP and a JSON manifest in the ignored `review` directory. Check every included path before sharing with an approved recipient.

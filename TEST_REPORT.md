@@ -410,3 +410,7 @@ After the clean build released memory, the guarded benchmark passed every stage 
 | 100,000 | 581.9 | 67.0 | 440.6 | 265.2 | 877 | 79.89 |
 
 At 100,000 events the individual samples in milliseconds were 67.4, 67.0 and 65.8 for search, 440.6, 438.4 and 441.5 for overview, and 264.4, 265.2 and 266.1 for report preview. Final checks passed for 100,000 total, 10,000 errors, 94 ms p95 in the synthetic data, search matches and zero pending work.
+
+## Hybrid detector and multiprocess validation
+
+See [validation report](VALIDATION_REPORT.md) for all five held-out sets, the successful 60-second load run, interrupted five-minute attempts and remaining gates. The final project suite passed 58 backend, 16 SDK and 8 frontend tests. Edge passed all 13 scenarios including the new evidence and active detector checks. Regular API and proxied readiness were restored at schema revision 0010.

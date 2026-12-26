@@ -68,3 +68,9 @@ Revision 0010 supersedes the Phase 14 manual-only execution decision. Run one sc
 Keep the 768 MiB reserve and 90% memory stop. Repeat each benchmark query three times and report the median alongside individual timings. A guard stop is incomplete evidence for the current stage.
 
 Use SQLite's backup API and verify integrity and foreign keys in a fresh destination. The release verifier extracts committed sources into temporary storage to catch missing tracked dependencies.
+
+## Local validation follow-up
+
+The active detector for newly trained models combines range and standard-deviation evidence with a multivariate forest rule. Training bounds and statistics use the chronological prefix only. Preserve the raw forest scores and the original baseline to keep comparisons interpretable. Use the same decision function during evaluation and live inference. Historical artifacts without bounds keep their original cutoff. Verify additional scenarios and labels before changing operational thresholds.
+
+Keep tests local. Two producers use real HTTP while the API remains a single worker. No worker replication, external source submission or production traffic is authorized by the local test plan. See [deployment checks](docs/LOCAL_DEPLOYMENT.md).

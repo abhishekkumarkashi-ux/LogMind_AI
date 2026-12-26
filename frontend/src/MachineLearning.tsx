@@ -7,10 +7,10 @@ import "./dashboard.css"
 import "./ml.css"
 
 type Metrics={flagged:number;episodes?:number;detected_episodes?:number;positives?:number;precision?:number;recall?:number;f1?:number;false_positive_rate?:number;mean_delay_seconds?:number}
-type Evaluation={training:number;holdout:number;last_training:string;first_test:string;last_test:string;sklearn:string;threshold:number;dataset:string|null;forest:Metrics;baseline:Metrics;features_used:string[]}
+type Evaluation={training:number;holdout:number;last_training:string;first_test:string;last_test:string;sklearn:string;threshold:number;dataset:string|null;forest:Metrics;baseline:Metrics;hybrid?:Metrics;features_used:string[]}
 type Version={id:number;created_at:string;cursor:string;scored:number;last_score:number|null;evaluation:Evaluation}
 type Status={state:string;available:number;minimum:number;trainer_available:boolean;model:Version|null;error:string|null;checked_at:string|null}
-type Finding={id:number;model_version:number;severity:string;detected_at:string;window_start:string;anomaly_score:number;description:string;evidence_json:{threshold:number;dataset:string|null;deviations:{feature:string;actual:number;baseline:number;z:number|null}[];values:Record<string,number|null>}}
+type Finding={id:number;anomaly_type:string;model_version:number;severity:string;detected_at:string;window_start:string;anomaly_score:number;description:string;evidence_json:{threshold:number;dataset:string|null;deviations:{feature:string;actual:number;baseline:number;z:number|null}[];values:Record<string,number|null>}}
 const date=(value:string)=>istDate(value).replace("T"," ")+" IST"
 const fmt=(n?:number|null)=>n==null?"—":n.toLocaleString("en-IN",{maximumFractionDigits:4})
 
@@ -25,14 +25,15 @@ if(!res.ok)throw Error(data.detail??"Model request failed.")
 return data
 }
 
-function EvaluationPanel({ev}:{ev:Evaluation}){
+function EvaluationPanel({ev,active=false}:{ev:Evaluation;active?:boolean}){
 return <>
 {ev.dataset&&<p className="synthetic">Synthetic benchmark · {ev.dataset}. These measurements do not estimate production accuracy.</p>}
 <p>{ev.training} training minutes through {date(ev.last_training+"Z")} · {ev.holdout} later test minutes</p>
-<p>{ev.features_used.length} measured features · Scikit-learn {ev.sklearn} · Score threshold {fmt(ev.threshold)}</p>
+<p>{ev.features_used.length} measured features · Scikit-learn {ev.sklearn} · Forest threshold {fmt(ev.threshold)}</p>
 <div className="dash-scroll" tabIndex={0}><table><thead><tr>{["Method","Flagged","Precision","Recall","F1","False positive rate","Episodes detected","Mean delay (s)"].map(t=><th key={t}>{t}</th>)}</tr></thead>
-<tbody>{[ev.forest,ev.baseline].map((m,i)=><tr key={i}><td>{i?"3σ baseline":"Isolation Forest"}</td><td>{m.flagged}</td><td>{fmt(m.precision)}</td><td>{fmt(m.recall)}</td><td>{fmt(m.f1)}</td><td>{fmt(m.false_positive_rate)}</td><td>{m.episodes==null?"—":m.detected_episodes+"/"+m.episodes}</td><td>{fmt(m.mean_delay_seconds)}</td></tr>)}</tbody></table></div>
-{ev.baseline.f1!=null && ev.forest.f1!=null && ev.baseline.f1>ev.forest.f1 && <p>The baseline scored higher on this holdout. Review missed episodes before relying on forest alerts.</p>}
+<tbody>{[ev.forest,ev.baseline,...(ev.hybrid?[ev.hybrid]:[])].map((m,i)=><tr key={i}><td>{["Isolation Forest","3σ baseline",active?"Hybrid (active)":"Hybrid"][i]}</td><td>{m.flagged}</td><td>{fmt(m.precision)}</td><td>{fmt(m.recall)}</td><td>{fmt(m.f1)}</td><td>{fmt(m.false_positive_rate)}</td><td>{m.episodes==null?"—":m.detected_episodes+"/"+m.episodes}</td><td>{fmt(m.mean_delay_seconds)}</td></tr>)}</tbody></table></div>
+{ev.hybrid?<p>Hybrid alerts flag changes beyond both the observed range and 3σ, or high forest scores supported by two distinct signals above 2σ. A change to a constant signal also qualifies.</p>:<p>Legacy forest model. Train again to enable hybrid alerts.</p>}
+{active && ev.baseline.f1!=null && (ev.hybrid??ev.forest).f1!=null && ev.baseline.f1>((ev.hybrid??ev.forest).f1??0) && <p>The baseline scored higher than the active detector. Review missed episodes before relying on alerts.</p>}
 <p>{ev.forest.positives==null?"No complete ground truth. Only flag counts are available.":ev.forest.positives+" labeled anomalous minutes. Delay measures time to the end of the first flagged minute per detected episode."}</p>
 </>
 }
@@ -50,8 +51,8 @@ const before=pages.at(-1)
 const {data,error}=useQuery({queryKey:["ml",user,app,"findings",before],
 queryFn:({signal})=>api<Finding[]>("anomalies"+(before?"?before_id="+before:""),app,false,signal),refetchInterval:15000,retry:false})
 return <section className="dash-panel"><div className="dash-head"><h2>Anomaly timeline</h2><a href={"/alerts?application_id="+app}>Configure alerts →</a></div>
-{error?<p role="alert">{error.message}</p>:!data?<p>Loading detections…</p>:!data.length?<p>No detections on this page. Only completed minutes after the model’s evaluation period are scored.</p>:data.map(d=><details key={d.id}><summary>{date(d.window_start)} · {d.description} · {fmt(d.anomaly_score)}</summary>
-<p>{d.severity} · Detected {date(d.detected_at)} · v{d.model_version} · Threshold {fmt(d.evidence_json.threshold)}</p>
+{error?<p role="alert">{error.message}</p>:!data?<p>Loading detections…</p>:!data.length?<p>No detections on this page. Only completed minutes after the model’s evaluation period are scored.</p>:data.map(d=><details key={d.id}><summary>{date(d.window_start)} · {d.description} · Forest score {fmt(d.anomaly_score)}</summary>
+<p>{d.severity} · Detected {date(d.detected_at)} · v{d.model_version} · {d.anomaly_type.replaceAll("_"," ")} · Forest threshold {fmt(d.evidence_json.threshold)}</p>
 {d.evidence_json.dataset&&<p className="synthetic">Synthetic · {d.evidence_json.dataset}</p>}
 <div className="dash-scroll" tabIndex={0}><table><thead><tr><th>Feature</th><th>Observed</th><th>Training mean</th><th>Distance (σ)</th></tr></thead><tbody>{d.evidence_json.deviations.map(f=><tr key={f.feature}><td>{f.feature.replaceAll("_"," ")}</td><td>{fmt(f.actual)}</td><td>{fmt(f.baseline)}</td><td>{f.z===null?"Constant baseline":fmt(f.z)}</td></tr>)}</tbody></table></div>
 <p>Investigation suggestion · {hint(d.evidence_json.deviations[0]?.feature)} Deviations are context, not proof of cause.</p>
@@ -70,7 +71,7 @@ const version=data?.model
 const busy=train.isPending||data?.state==="training"
 return <>
 <section className="dash-panel">
-<div className="dash-head"><h2>Isolation Forest {version&&"· v"+version.id}</h2><div className="dash-controls">
+<div className="dash-head"><h2>{version?.evaluation.hybrid?"Hybrid detector":"Isolation Forest"} {version&&"· v"+version.id}</h2><div className="dash-controls">
 <button aria-label="Refresh models" disabled={isFetching} onClick={()=>void refresh()}><RefreshCw size={16}/></button>
 {writer&&<button aria-pressed="true" disabled={!data?.trainer_available||busy||data.available<data.minimum} onClick={()=>train.mutate()}>{busy?"Training…":version?"Retrain model":"Train model"}</button>}
 </div></div>
@@ -81,12 +82,12 @@ return <>
 {data.error&&<p role="alert">{data.error}</p>}
 {train.error&&<p role="alert">{train.error.message}</p>}
 {!version&&<p>Collect varied logs across at least 60 nonempty one-minute windows during the last 30 days. Training uses the earliest 80% of selected windows. The remaining 20% are held out for evaluation.</p>}
-{version&&<><p>Trained {date(version.created_at)} · {version.scored} newer minutes scored · Last score {fmt(version.last_score)}</p>
+{version&&<><p>Trained {date(version.created_at)} · {version.scored} newer minutes scored · Last forest score {fmt(version.last_score)}</p>
 <p>Processed through the minute starting {date(version.cursor)}. Higher scores mean more unusual behavior. Scores are uncalibrated.</p></>}
 <p>Last detector scan · {data.checked_at?date(data.checked_at):"Pending"}</p>
 </>}
 </section>
-{version&&<><section className="dash-panel"><h2>Evaluation</h2><EvaluationPanel ev={version.evaluation}/></section>
+{version&&<><section className="dash-panel"><h2>Evaluation</h2><EvaluationPanel ev={version.evaluation} active/></section>
 <Timeline user={user} app={app}/>
 <section className="dash-panel"><h2>Training history</h2>
 {history.error&&<p role="alert">{history.error.message}</p>}
