@@ -305,6 +305,17 @@ test("Live Logs streams, pauses, recovers and bounds browser history", async ({
     .getByLabel("Application", { exact: true })
     .selectOption(String(id));
   const line = page.locator(".live-entry");
+  async function heapSample(label: string) {
+    if (process.env.LOGMIND_HEAP_SAMPLE !== "1") return;
+    const heap = await page.evaluate(() => {
+      const memory = (performance as Performance & {
+        memory?: { usedJSHeapSize: number; totalJSHeapSize: number };
+      }).memory;
+      return { used: memory?.usedJSHeapSize, reserved: memory?.totalJSHeapSize };
+    });
+    console.log("Live JS heap", label, JSON.stringify(heap));
+  }
+  await heapSample("idle");
   await expect(page.locator(".live-strip strong")).toHaveText("Live");
   await push(1);
   await expect(line).toHaveCount(1);
@@ -344,6 +355,7 @@ test("Live Logs streams, pauses, recovers and bounds browser history", async ({
   await page.getByLabel("Auto-scroll").check();
   for (const start of [6, 106, 206]) await push(start, 100);
   await expect(line).toHaveCount(300);
+  await heapSample("300 rows");
   await expect(line.first()).toContainText("Payment #6");
   await expect(line.last()).toContainText("Payment #305");
   await expect(line.last()).toBeInViewport();
@@ -353,6 +365,7 @@ test("Live Logs streams, pauses, recovers and bounds browser history", async ({
   await page.getByRole("button", { name: "Resume" }).click();
   await expect(line.last()).toContainText("Payment #410");
   await expect(line.first()).toContainText("Payment #111");
+  await heapSample("after 410 events");
   await page.goto("/live?application_id=" + id);
   await expect(line).toHaveCount(50);
   await expect(line.first()).toContainText("Payment #361");

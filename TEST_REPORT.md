@@ -414,3 +414,7 @@ At 100,000 events the individual samples in milliseconds were 67.4, 67.0 and 65.
 ## Hybrid detector and multiprocess validation
 
 See [validation report](VALIDATION_REPORT.md) for all five held-out sets, the successful 60-second load run, interrupted five-minute attempts and remaining gates. The final project suite passed 58 backend, 16 SDK and 8 frontend tests. Edge passed all 13 scenarios including the new evidence and active detector checks. Regular API and proxied readiness were restored at schema revision 0010.
+
+## Resource audit · 26 December 2026
+
+The local suite passed all 95 previous cases and 3 new backend regressions. Totals are 61 backend, 16 SDK, 8 frontend and 13 isolated Edge. The production build passed. The [comparison](PERFORMANCE_OPTIMIZATION_REPORT.md) includes the browser heap and model probe. See the [load record](LOAD_TEST_RESULTS.md) for the exact configurations, successful five-minute tests and pressure stops.

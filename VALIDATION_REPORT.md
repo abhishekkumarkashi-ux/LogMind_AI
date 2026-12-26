@@ -1,6 +1,6 @@
 # LogMind AI · Local validation and review status
 
-**95 tests passed.** The hybrid detector recovered all 30 synthetic episodes. The one-minute mixed load passed. Five-minute trials stopped on memory pressure. Independent assessment and multi-host deployment remain open.
+**98 tests passed.** The hybrid detector recovered all 30 synthetic episodes. Five-minute controlled trials passed up to 100 events/s on the low-memory profile and 200 events/s on the original two-producer workload. See the [latest workload results](LOAD_TEST_RESULTS.md) for measured rates, separate two-producer coverage and pressure stops. Independent assessment and multi-host deployment remain open.
 
 **Scope** Windows, loopback networking, one application worker and isolated synthetic data. The project owner requested local testing and a handoff for an independent security reviewer. No live deployment, third-party access or external code submission was performed.
 
@@ -56,10 +56,10 @@ The 60-second trial with `--batch-size 20` passed. Two independent producers eac
 | Dashboard overview | 40 | 31 | 47 | 94 |
 | Report preview | 40 | 47 | 63 | 109 |
 
-**Five-minute validation is incomplete.** The 200 events/s attempts stopped when memory fell to 757 and 756 MiB. The lower 40 events/s attempts stopped at 745 and 758 MiB. All were below the existing 768 MiB floor. This is system-wide availability. It does not identify the process responsible. No interrupted attempt counts as a completed run. Repeat on a local host with spare memory using the [load instructions](docs/LOCAL_DEPLOYMENT.md). The earlier 100,000-event serial test measured a different workload.
+**Historical two-producer attempts before the resource audit.** The 200 events/s attempts stopped when memory fell to 757 and 756 MiB. The lower 40 events/s attempts stopped at 745 and 758 MiB. All were below the existing 768 MiB floor. This is system-wide availability. It does not identify the process responsible. No interrupted attempt counts as a completed run. Repeat on a local host with spare memory using the [load instructions](docs/LOCAL_DEPLOYMENT.md). The earlier 100,000-event serial test measured a different workload.
 
 ## Regression evidence
 
-- Backend 58, SDK 16, frontend 8 and Edge 13 passed, for 95 total. The final Edge run covered active versus historical model labeling, detection evidence and alert delivery. An initial duplicate active label in the history view was fixed before the rerun.
+- Backend 61, SDK 16, frontend 8 and Edge 13 passed, for 98 total. The final Edge run covered active versus historical model labeling, detection evidence and alert delivery. An initial duplicate active label in the history view was fixed before the rerun.
 - Ruff, ESLint, TypeScript and the production build passed. Both regular local readiness endpoints returned ready at revision 0010 after the development servers restarted.
 - These checks support the Windows local workflow. Extended mixed-load acceptance, external production testing, independent security sign-off and multi-host deployment remain open.

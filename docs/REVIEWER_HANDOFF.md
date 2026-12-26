@@ -1,5 +1,7 @@
 # LogMind AI · Independent review brief
 
+Archive and checksum manifest for e5921c77d317 are historical. Use the matching new revision and manifest. Review the [profile](../LOW_MEMORY_SETUP.md), [local results](../LOAD_TEST_RESULTS.md) and [implementation inventory](../PERFORMANCE_OPTIMIZATION_REPORT.md). Check owner isolation across cache eviction, revoked stream access during buffered rendering, authentication of training requests and durability under HTTP 503 retries. Use isolated synthetic fixtures only. Raw machine telemetry is excluded.
+
 **Review status — awaiting independent assessment.** The author ran local regression checks. This document is a request for independent verification. No reviewer has signed off.
 
 ## Scope

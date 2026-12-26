@@ -1,6 +1,6 @@
 # LogMind AI
 
-[Latest validation results](VALIDATION_REPORT.md) · [Independent review brief](docs/REVIEWER_HANDOFF.md)
+[Low-memory setup](LOW_MEMORY_SETUP.md) · [Load results](LOAD_TEST_RESULTS.md) · [Latest validation results](VALIDATION_REPORT.md) · [Independent review brief](docs/REVIEWER_HANDOFF.md)
 
 A local observability platform in development. Register an account, sign in and check the browser-to-API path and SQLite readiness. Manage applications and services, generate API keys and verify explicit heartbeats. Send structured logs and inspect recent events. Search and export stored messages from Log Explorer. Follow incoming events in [Live Logs](http://localhost:5175/live). Train local anomaly models, manage incidents and retrieve cited evidence with the offline assistant.
 

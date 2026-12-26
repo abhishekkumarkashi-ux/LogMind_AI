@@ -89,7 +89,7 @@ async def status(application_id: BoundedId, user: CurrentUser, db: Database, req
         state=state,
         available=min(count, MAX_WINDOWS),
         minimum=MIN_WINDOWS,
-        trainer_available=TRAINER.is_file(),
+        trainer_available=request.app.state.settings.ml_training_enabled and TRAINER.is_file(),
         error=failure,
         checked_at=worker.checked.isoformat() + "Z" if worker.checked else None,
         model=Version.model_validate(version) if version else None,
@@ -111,6 +111,10 @@ async def history(
 async def train(application_id: BoundedId, user: Writer, db: Database, request: Request):
     await owned(db, user, application_id)
     worker = request.app.state.detector
+    if not request.app.state.settings.ml_training_enabled:
+        raise HTTPException(
+            503, "Training disabled by the local profile. Inference remains enabled."
+        )
     if worker.training is not None:
         raise HTTPException(409, "Another training run is in progress.")
     worker.training = application_id

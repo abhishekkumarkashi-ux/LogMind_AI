@@ -1,4 +1,4 @@
-import { useState, useRef, useLayoutEffect } from "react";
+import { useMemo, useState, useRef, useLayoutEffect } from "react";
 import { ChevronRight, Copy, Pause, Play, Radio, Trash2 } from "lucide-react";
 import { Applications } from "./ExplorerFilters";
 import { Detail } from "./RecentLogs";
@@ -27,14 +27,18 @@ function Terminal({
   const [notice, notify] = useState("");
   const { rows, status, clear } = useLive(application, paused);
   const pane = useRef<HTMLDivElement>(null);
-  const visible = rows.filter(
-    (r) =>
-      (!level || r.level === level) &&
-      (!query ||
-        [r.message, r.service, r.event_id].some((v) =>
-          v?.toLowerCase().includes(query.toLowerCase()),
-        )),
-  );
+  const visible = useMemo(() => {
+    if (!query && !level) return rows;
+    const term = query.toLowerCase();
+    return rows.filter(
+      (r) =>
+        (!level || r.level === level) &&
+        (!query ||
+          [r.message, r.service, r.event_id].some((v) =>
+            v?.toLowerCase().includes(term),
+          )),
+    );
+  }, [rows, query, level]);
   useLayoutEffect(() => {
     if (auto && pane.current)
       pane.current.scrollTop = pane.current.scrollHeight;

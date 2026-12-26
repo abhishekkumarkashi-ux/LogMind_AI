@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased · 2026-12-26
+
+Added an opt-in low-memory profile, bounded model reuse, cursor-based worker scans, batched live rendering and guarded local resource diagnostics. See [measurements and limitations](PERFORMANCE_OPTIMIZATION_REPORT.md).
+
 ## 0.1.0 · 2026-12-25
 
 ### Phase 0

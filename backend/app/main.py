@@ -48,7 +48,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.log_worker.start()
     monitor = app.state.monitor = AlertMonitor(app.state.engine, app.state.streams)
     monitor.task = asyncio.create_task(monitor.run())
-    detector = app.state.detector = Detector(app.state.engine)
+    detector = app.state.detector = Detector(
+        app.state.engine, app.state.settings.model_cache_entries
+    )
     detector.task = asyncio.create_task(detector.run())
     stop = asyncio.Event()
     report_task = asyncio.create_task(scheduler.run(app.state.engine, stop))

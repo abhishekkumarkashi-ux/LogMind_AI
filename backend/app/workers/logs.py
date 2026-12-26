@@ -17,7 +17,7 @@ async def process_batch(engine: AsyncEngine) -> int:
                 select(Log.id, Log.message, Log.error_type)
                 .join(PendingLog)
                 .order_by(PendingLog.log_id)
-                .limit(64)
+                .limit(engine.get_execution_options().get("log_batch_size", 64))
             )
         ).all()
         if not rows:

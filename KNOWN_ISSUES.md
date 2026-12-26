@@ -11,7 +11,7 @@
 - Redaction is pattern-based. Filter sensitive data at the source. The recent panel polls ten events. Derived fields may briefly be null. No automatic log retention or disk quota is configured yet. Monitor free space and database growth.
 - Log Explorer searches message words. If FTS5 is unavailable during migration, a slower LIKE fallback handles small databases. Saved filters hold up to 50 private criteria sets per user. Query terms travel in URLs. Avoid secrets in searches.
 - Cursor pages exclude newer arrivals but can change after deletion or background enrichment. Rerun a search if the cursor row has been deleted. Downloads evaluate current matches and hold a database connection while streaming. Avoid running multiple large exports on the two-connection local pool.
-- No sustained load, CPU, recovery under corruption or production deployment claims. Fresh schema and repeat setup were tested locally. A separate clean Windows machine was not tested.
+- Only the [specific local loads](LOAD_TEST_RESULTS.md) were verified. Recovery under corruption and production deployment remain unverified. Fresh schema and repeat setup were tested locally. A separate clean Windows machine was not tested.
 
 - Stream tickets and wakeups require the single API worker. Metrics count newly delivered rows. Incident sockets deliver scoped timeline events. No long-running load or multi-worker test has been performed.
 

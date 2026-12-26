@@ -2,6 +2,10 @@
 
 Local Phases 0-17 have passed their documented checks. See the [remediation report](REMEDIATION_REPORT.md) for remaining limitations. Phase 18 is optional.
 
+## Local resource audit
+
+All 98 automated checks and the production build passed. Read [load results](LOAD_TEST_RESULTS.md) and [low-memory setup](LOW_MEMORY_SETUP.md) before repeating a workload. Independent review and distributed deployment remain open.
+
 ## Phase 0
 
 **PHASE NUMBER:** 0  

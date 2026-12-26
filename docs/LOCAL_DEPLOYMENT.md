@@ -1,5 +1,7 @@
 # Local deployment verification
 
+For the separate single-process stages see [low-memory setup](../LOW_MEMORY_SETUP.md) and [measurements](../LOAD_TEST_RESULTS.md). For the original workload below, append `--observe` to record server-side timings and aggregate child RSS in `.runtime/audit` and verify one replay per producer. Keep the standard profile for an original-settings comparison.
+
 ## What runs
 
 The fixture starts one Uvicorn worker on an ephemeral loopback port and two independent Windows producer processes. Each producer has its own synthetic account, application and API key. Each sends one HTTP batch per second. Two authenticated readers concurrently rotate between log search, dashboard overview and report preview. Origin and session controls stay enabled. No external endpoint is configurable.
@@ -14,7 +16,7 @@ try {
 } finally { Pop-Location }
 ```
 
-A batch size of 20 gives 40 events/s aggregate, 12,000 events over five minutes. Batch size 100 targets 200 events/s. Duration accepts 10 through 3,600 seconds. Run extended trials only with enough spare memory and disk space.
+To reproduce the completed 60,000-event run, set `$env:LOGMIND_PROFILE = "standard"` and use `--seconds 300 --batch-size 100 --observe` in the command above. A batch size of 20 gives 40 events/s aggregate, 12,000 events over five minutes. Batch size 100 targets 200 events/s. Duration accepts 10 through 3,600 seconds. Run extended trials only with enough spare memory and disk space.
 
 ## Acceptance
 

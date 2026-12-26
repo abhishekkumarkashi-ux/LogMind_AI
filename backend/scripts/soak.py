@@ -77,7 +77,7 @@ async def setup(http, ident):
     return app_id, {"X-API-Key": key["api_key"]}
 
 
-async def exercise(folder, seconds, batch_size, port, state):
+async def exercise(folder, seconds, batch_size, port, state, observer=None):
     import httpx
 
     origin = f"http://127.0.0.1:{port}"
@@ -93,6 +93,7 @@ async def exercise(folder, seconds, batch_size, port, state):
         clients = [alice, bob]
         accounts = [await setup(http, i) for i, http in enumerate(clients)]
         start = monotonic() + 3
+        watcher = asyncio.create_task(observer.watch(start)) if observer else None
         try:
             for i, (_, key) in enumerate(accounts):
                 low = min(low, guard(folder))
@@ -119,6 +120,8 @@ async def exercise(folder, seconds, batch_size, port, state):
             tick = 0
             while monotonic() < start + seconds or any(p.is_alive() for p, _ in processes):
                 low = min(low, guard(folder))
+                if watcher and watcher.done():
+                    await watcher
                 if any(p.exitcode not in (None, 0) for p, _ in processes):
                     raise RuntimeError("Load producer failed")
                 if monotonic() > start + seconds + 30:
@@ -134,10 +137,23 @@ async def exercise(folder, seconds, batch_size, port, state):
             if tick < 0.95 * seconds:
                 raise RuntimeError("Missed more than 5% of read cycles")
             await asyncio.wait_for(state.log_worker.queue.join(), timeout=30)
+            if watcher:
+                observer.stop.set()
+                await watcher
             totals = []
             for i, (_, receiver) in enumerate(processes):
                 count, stats = receiver.recv()
                 totals.append(count)
+                if observer:
+                    replay = (
+                        await clients[i].post(
+                            "/api/v1/logs/bulk",
+                            headers=accounts[i][1],
+                            json=batch(i * 100000000, batch_size),
+                        )
+                    ).raise_for_status()
+                    if replay.json()["duplicates"] != batch_size or replay.json()["inserted"] != 0:
+                        raise RuntimeError("Duplicate replay mismatch")
                 if count < batch_size * seconds * 0.95:
                     raise RuntimeError("Missed more than 5% of target volume")
                 for route in ("analytics/overview", "reports/preview"):
@@ -167,16 +183,34 @@ async def exercise(folder, seconds, batch_size, port, state):
                     child.terminate()
                     child.join()
                 receiver.close()
+            if watcher and not watcher.done():
+                watcher.cancel()
+                await asyncio.gather(watcher, return_exceptions=True)
 
 
-async def run(folder, seconds, batch_size):
+async def run(folder, seconds, batch_size, observe=False):
     import uvicorn
 
     from app.main import app
 
+    observer = None
+    if observe:
+        import sys
+
+        from app.core.config import ROOT
+
+        sys.path.insert(0, str(ROOT.parent / "scripts"))
+        from observe_soak import Observer
+
+        observer = Observer(app, folder, batch_size)
     server = uvicorn.Server(
         uvicorn.Config(
-            app, host="127.0.0.1", port=0, ws="none", access_log=False, log_level="warning"
+            observer or app,
+            host="127.0.0.1",
+            port=0,
+            ws="none",
+            access_log=False,
+            log_level="warning",
         )
     )
     task = asyncio.create_task(server.serve())
@@ -188,7 +222,7 @@ async def run(folder, seconds, batch_size):
                     raise RuntimeError("Local API failed to start")
                 await asyncio.sleep(0.1)
         port = server.servers[0].sockets[0].getsockname()[1]
-        return await exercise(folder, seconds, batch_size, port, app.state)
+        return await exercise(folder, seconds, batch_size, port, app.state, observer)
     finally:
         server.should_exit = True
         await task
@@ -198,6 +232,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seconds", type=int, default=300)
     parser.add_argument("--batch-size", type=int, choices=(10, 20, 50, 100), default=100)
+    parser.add_argument("--observe", action="store_true")
     args = parser.parse_args()
     seconds = args.seconds
     if not 10 <= seconds <= 3600:
@@ -214,7 +249,7 @@ def main():
         if Settings().data_dir != folder:
             raise RuntimeError("Expected isolated storage")
         command.upgrade(Config(str(ROOT / "alembic.ini")), "head")
-        total = asyncio.run(run(folder, seconds, args.batch_size))
+        total = asyncio.run(run(folder, seconds, args.batch_size, args.observe))
         guard(folder)
         with closing(sqlite3.connect(Settings().database)) as db:
             if db.execute("select count(*) from logs").fetchone()[0] != total:
