@@ -3,6 +3,7 @@
 import csv
 import io
 import json
+import textwrap
 from datetime import UTC, date, datetime, timedelta, timezone
 
 from fastapi import HTTPException
@@ -55,6 +56,8 @@ def resolve_range(
     if start is not None or end is not None:
         if start is None or end is None:
             raise HTTPException(422, "Provide both start and end dates.")
+        if start.year < 1970 or end == date.max:
+            raise HTTPException(422, "Choose dates from 1970 through 9999-12-30.")
         if start > end:
             raise HTTPException(422, "Start date must be on or before end date.")
         if (end - start).days >= 366:
@@ -102,7 +105,7 @@ async def build_report(
     if not app_ids:
         return {
             "generated_at": now.isoformat() + "Z",
-            "period": period or "custom",
+            "period": "custom" if start else (period or "weekly"),
             "start": s_date.isoformat(),
             "end": e_date.isoformat(),
             "application_id": app_id,
@@ -233,7 +236,12 @@ async def build_report(
     incidents_verified = await db.scalar(
         select(func.count())
         .select_from(Incident)
-        .where(Incident.application_id.in_(app_ids), Incident.solution_verified.is_(True))
+        .where(
+            Incident.application_id.in_(app_ids),
+            Incident.solution_verified.is_(True),
+            Incident.verified_at >= start_utc,
+            Incident.verified_at < end_utc,
+        )
     )
 
     app_stats_rows = (
@@ -332,8 +340,13 @@ def render_csv(report: dict) -> bytes:
 
 
 def _pdf_escape(text: str) -> bytes:
-    clean = "".join(ch if 32 <= ord(ch) <= 126 else " " for ch in text)
-    return clean.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)").encode("latin-1")
+    clean = "".join(ch if ch.isprintable() else " " for ch in text)
+    return (
+        clean.replace("\\", "\\\\")
+        .replace("(", "\\(")
+        .replace(")", "\\)")
+        .encode("cp1252", errors="backslashreplace")
+    )
 
 
 def render_pdf(report: dict) -> bytes:
@@ -370,7 +383,7 @@ def render_pdf(report: dict) -> bytes:
             f"Incidents: {report['incidents']['in_period']} opened, "
             f"{report['incidents']['resolved_in_period']} resolved, "
             f"{report['incidents']['open_now']} open now, "
-            f"{report['incidents']['verified_solutions']} human-verified solutions",
+            f"{report['incidents']['verified_solutions']} solutions verified in period",
         ),
         (False, ""),
         (True, "Applications"),
@@ -378,7 +391,7 @@ def render_pdf(report: dict) -> bytes:
     if not report["applications"]:
         lines.append((False, "No applications in selected scope."))
     else:
-        for app in report["applications"][:40]:
+        for app in report["applications"]:
             lines.append(
                 (
                     False,
@@ -394,6 +407,22 @@ def render_pdf(report: dict) -> bytes:
         for err in report["top_errors"]:
             lines.append((False, f"- ({err['count']}x) {err['message'][:90]}"))
 
+    # Preserve unsupported glyphs as explicit Unicode escapes in the built-in fonts.
+    if any(not line.isascii() for _, line in lines):
+        lines.insert(
+            2,
+            (False, "Unsupported glyphs use Unicode escapes. JSON and CSV preserve original text."),
+        )
+    lines = [
+        (bold, part)
+        for bold, raw in lines
+        for part in (
+            textwrap.wrap(
+                raw.encode("cp1252", "backslashreplace").decode("cp1252"), width=42 if bold else 50
+            )
+            or [""]
+        )
+    ]
     # Paginate cleanly at 46 lines per US Letter page.
     pages_lines = [lines[i : i + 46] for i in range(0, len(lines), 46)] or [[]]
 
@@ -405,8 +434,12 @@ def render_pdf(report: dict) -> bytes:
 
     catalog_id = add_obj(b"")
     pages_id = add_obj(b"")
-    font_reg_id = add_obj(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
-    font_bold_id = add_obj(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>")
+    font_reg_id = add_obj(
+        b"<< /Type /Font /Subtype /Type1 /Encoding /WinAnsiEncoding /BaseFont /Helvetica >>"
+    )
+    font_bold_id = add_obj(
+        b"<< /Type /Font /Subtype /Type1 /Encoding /WinAnsiEncoding /BaseFont /Helvetica-Bold >>"
+    )
 
     page_ids: list[int] = []
     for page_items in pages_lines:

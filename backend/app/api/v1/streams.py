@@ -1,4 +1,5 @@
 import asyncio
+import os
 import secrets
 from dataclasses import dataclass
 from time import monotonic
@@ -24,6 +25,8 @@ from app.services.applications import owned
 
 router = APIRouter(tags=["Streams"])
 ORIGINS = {"http://localhost:5175", "http://127.0.0.1:8010"}
+if os.getenv("LOGMIND_BROWSER_TEST") == "isolated":
+    ORIGINS = {"http://localhost:5176", "http://127.0.0.1:8011"}
 Channel = Literal["logs", "metrics", "alerts", "incidents"]
 HEARTBEAT = 10
 ACK_TIMEOUT = 15
@@ -38,6 +41,7 @@ class Subscription(BaseModel):
 class Grant:
     subscription: Subscription
     session: str
+    user_id: int
     expires: float
 
 
@@ -46,21 +50,33 @@ class Hub:
 
     def __init__(self):
         self.tickets: dict[str, Grant] = {}
-        self.listeners: dict[asyncio.Event, Subscription] = {}
+        self.listeners: dict[asyncio.Event, Grant] = {}
         self.connections = 0
 
+    def invalidate(self, user_id: int, session: str | None = None) -> None:
+        def affected(grant: Grant) -> bool:
+            return grant.user_id == user_id and (session is None or grant.session == session)
+
+        self.tickets = {key: grant for key, grant in self.tickets.items() if not affected(grant)}
+        for signal, grant in self.listeners.items():
+            if affected(grant):
+                signal.set()  # Wake idle streams for the database authorization check.
+
     def alerts(self, application_id: int):
-        for signal, sub in self.listeners.items():
+        for signal, grant in self.listeners.items():
+            sub = grant.subscription
             if sub.application_id == application_id and sub.channel == "alerts":
                 signal.set()
 
     def incidents(self, application_id: int):
-        for signal, sub in self.listeners.items():
+        for signal, grant in self.listeners.items():
+            sub = grant.subscription
             if sub.application_id == application_id and sub.channel == "incidents":
                 signal.set()
 
     def notify(self, application_id: int):
-        for signal, sub in self.listeners.items():
+        for signal, grant in self.listeners.items():
+            sub = grant.subscription
             if sub.application_id == application_id and sub.channel in ("logs", "metrics"):
                 signal.set()
 
@@ -74,7 +90,7 @@ async def ticket(data: Subscription, request: Request, db: Database, user: Curre
     if len(hub.tickets) >= 128:
         raise HTTPException(429, "Too many pending connections.")
     token = secrets.token_urlsafe(32)
-    hub.tickets[digest(token)] = Grant(data, digest(request.cookies[COOKIE]), now + 30)
+    hub.tickets[digest(token)] = Grant(data, digest(request.cookies[COOKIE]), user.id, now + 30)
     return {"ticket": token}
 
 
@@ -201,7 +217,7 @@ async def connect(ws: WebSocket, channel: Channel):
         grant = hub.tickets.pop(digest(token), None) if isinstance(token, str) else None
         if not grant or grant.expires <= monotonic() or grant.subscription.channel != channel:
             raise PermissionError
-        hub.listeners[signal] = grant.subscription
+        hub.listeners[signal] = grant
         await stream(ws, grant, signal)
     except WebSocketDisconnect:
         pass

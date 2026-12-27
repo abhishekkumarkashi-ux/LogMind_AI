@@ -2,6 +2,7 @@ import atexit
 import json
 import math
 import random
+import sqlite3
 import sys
 import threading
 import time
@@ -11,6 +12,7 @@ from urllib.parse import urlsplit
 
 from .events import encode, event
 from .redaction import redact
+from .spool import Spool
 
 _local = threading.local()
 MAX_BODY = 524288
@@ -33,6 +35,7 @@ class LogMind:
         backoff: float = 0.25,
         heartbeat_interval: float | None = None,
         system_metrics: bool = False,
+        spool_path=None,
     ):
         url = urlsplit(base_url)
         if (
@@ -94,6 +97,15 @@ class LogMind:
             heartbeat_failures=0,
             metrics_failures=0,
         )
+        self._spool = None
+        if spool_path is not None:
+            self._spool = Spool(spool_path, (base_url, self._service, api_key), capacity)
+            for body in self._spool.recover():
+                self._queue.append((time.monotonic(), body))
+            self._stats.update(
+                accepted=len(self._queue), recovered=len(self._queue), spool_errors=0
+            )
+            self._target = len(self._queue)
         self._worker = threading.Thread(target=self._run, name="logmind-sender", daemon=True)
         self._worker.start()
         atexit.register(self.close)
@@ -112,6 +124,15 @@ class LogMind:
             if self._closed or self._stats["accepted"] - self._completed >= self._capacity:
                 self._count("dropped")
                 return False
+            if self._spool and body is not None:
+                try:
+                    if not self._spool.append(body):
+                        self._count("dropped")
+                        return False
+                except sqlite3.Error:
+                    self._count("spool_errors")
+                    self._count("dropped")
+                    return False
             self._queue.append((time.monotonic(), body))
             self._count("accepted")
             self._cv.notify_all()
@@ -193,7 +214,7 @@ class LogMind:
                             raise ValueError
                         self._count("sent", inserted)
                         self._count("duplicates", duplicates)
-                    return
+                    return True
                 if status not in (408, 425, 429) and status < 500:
                     break
             except Exception:
@@ -268,11 +289,18 @@ class LogMind:
                 self._periodic()
                 deadline = time.monotonic() + interval
             elif batch:
-                self._deliver(batch)
+                delivered = self._deliver(batch)
                 with self._cv:
+                    if self._spool and batch[0] is not None:
+                        try:
+                            self._spool.finish(len(batch), delivered)
+                        except sqlite3.Error:
+                            self._count("spool_errors")
                     self._completed += len(batch)
                     self._cv.notify_all()
             else:
+                if self._spool:
+                    self._spool.db.close()
                 return
 
     def flush(self, timeout: float = 5) -> bool:

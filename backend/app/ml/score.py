@@ -53,3 +53,36 @@ def deviations(model, values):
     return sorted(
         result, key=lambda d: d["z"] if d["z"] is not None else float("inf"), reverse=True
     )
+
+
+# Treat correlated counters as one signal for forest corroboration.
+FAMILY = {
+    "error_rate": "error_count",
+    "unique_errors": "error_count",
+    "critical_count": "error_count",
+    "p95_ms": "average_ms",
+    "request_rate": "log_count",
+}
+
+
+def decide(model, values, forest_score):
+    """Use only training statistics. Old saved forests retain their original behavior."""
+    above = forest_score > model["threshold"]
+    changes = deviations(model, values)
+    if "bounds" not in model:
+        return ("isolation_forest" if above else None), changes[:4]
+
+    families = set()
+    for item in changes:
+        feature, z = item["feature"], item["z"]
+        lower, upper = model["bounds"][feature]
+        outside = item["actual"] < lower or item["actual"] > upper
+        if outside and (z is None or z > 3):
+            # A single metric can move far beyond anything the trees saw in training.
+            evidence = [item] + [d for d in changes if d is not item][:3]
+            return "range_deviation", evidence
+        if z is not None and z > 2:
+            families.add(FAMILY.get(feature, feature))
+    if above and len(families) >= 2:
+        return "corroborated_forest", changes[:4]
+    return None, []

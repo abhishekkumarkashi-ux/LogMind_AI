@@ -29,6 +29,7 @@ from app.core.security import AttemptWindow, Passwords
 from app.database.connection import make_engine
 from app.ml.engine import Detector
 from app.services.alerts import AlertMonitor
+from app.workers import reports as scheduler
 from app.workers.logs import LogWorker
 
 
@@ -47,11 +48,17 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.log_worker.start()
     monitor = app.state.monitor = AlertMonitor(app.state.engine, app.state.streams)
     monitor.task = asyncio.create_task(monitor.run())
-    detector = app.state.detector = Detector(app.state.engine)
+    detector = app.state.detector = Detector(
+        app.state.engine, app.state.settings.model_cache_entries
+    )
     detector.task = asyncio.create_task(detector.run())
+    stop = asyncio.Event()
+    report_task = asyncio.create_task(scheduler.run(app.state.engine, stop))
     try:
         yield
     finally:
+        stop.set()
+        await report_task
         await detector.close()
         await monitor.close()
         await app.state.log_worker.close()
@@ -66,14 +73,27 @@ async def protect_api(request: Request, call_next: RequestResponseEndpoint) -> R
     path = request.url.path.rstrip("/")
     if not path.startswith("/api/v1/"):
         return await call_next(request)
+    response = await dispatch_api(request, call_next, path)
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["X-Frame-Options"] = "DENY"
+    return response
+
+
+async def dispatch_api(request: Request, call_next: RequestResponseEndpoint, path: str) -> Response:
     writing_logs = request.method == "POST" and path in {"/api/v1/logs", "/api/v1/logs/bulk"}
-    if request.method in {"POST", "PATCH", "DELETE"}:
+    if request.method not in {"GET", "HEAD", "OPTIONS"}:
         origin = request.headers.get("origin")
         machine = writing_logs or path == "/api/v1/heartbeat"
         if not machine and (
-            origin not in streams.ORIGINS or request.headers.get("x-logmind-request") != "1"
+            origin not in streams.ORIGINS
+            or len(request.headers.getlist("origin")) != 1
+            or request.headers.getlist("x-logmind-request") != ["1"]
         ):
             return JSONResponse({"detail": "Untrusted request origin or missing header."}, 403)
+        if machine and len(request.headers.getlist("x-api-key")) > 1:
+            return JSONResponse({"detail": "Provide a single API key."}, 401)
         maximum = (
             524288 if writing_logs and path.endswith("/bulk") else 65536 if writing_logs else 8192
         )
@@ -98,7 +118,7 @@ async def protect_api(request: Request, call_next: RequestResponseEndpoint) -> R
             return JSONResponse(
                 {"detail": "Heartbeat limit exceeded."}, 429, headers={"Retry-After": "60"}
             )
-        if path.startswith("/api/v1/auth/") and path != "/api/v1/auth/logout":
+        if path in {"/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/change-password"}:
             if not request.app.state.attempts.allow():
                 return JSONResponse(
                     {"detail": "Too many attempts. Wait one minute."},
@@ -108,12 +128,10 @@ async def protect_api(request: Request, call_next: RequestResponseEndpoint) -> R
     if writing_logs:
         request.app.state.log_requests += 1
     try:
-        response = await call_next(request)
+        return await call_next(request)
     finally:
         if writing_logs:
             request.app.state.log_requests -= 1
-    response.headers["Cache-Control"] = "no-store"
-    return response
 
 
 @app.exception_handler(RequestValidationError)

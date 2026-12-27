@@ -206,6 +206,17 @@ export default function RegistryDialog({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [secret, setSecret] = useState("");
+  const [revealed, setRevealed] = useState(false);
+  useEffect(() => {
+    if (!revealed) return;
+    const hide = () => setRevealed(false);
+    const timer = window.setTimeout(hide, 30000);
+    window.addEventListener("blur", hide);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("blur", hide);
+    };
+  }, [revealed]);
   const [copied, setCopied] = useState(false);
   const cache = useQueryClient();
   const navigate = useNavigate();
@@ -273,7 +284,10 @@ export default function RegistryDialog({
       {secret ? (
         <div className="issued">
           <p>Shown once. Save this key in a secret manager before closing.</p>
-          <code data-testid="issued-key">{secret}</code>
+          <code data-testid="issued-key">{revealed ? secret : "••••••••••••"}</code>
+          <button className="quiet" onClick={() => setRevealed(!revealed)}>
+            {revealed ? "Hide key" : "Show key"}
+          </button>
           <div className="actions">
             <button className="quiet" onClick={copy}>
               <Copy size={15} />

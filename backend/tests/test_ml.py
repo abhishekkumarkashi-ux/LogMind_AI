@@ -8,7 +8,7 @@ from test_ingestion import BROWSER, PATH, client, migrated, provision  # noqa: F
 
 from app.main import app, lifespan
 from app.ml.features import NAMES, Bucket, minute
-from app.ml.score import score
+from app.ml.score import decide, score
 from app.ml.train import metrics
 from app.models.ml import ModelVersion
 from scripts.synthetic import generate
@@ -82,6 +82,7 @@ def test_real_training_restart_scoring_and_alert():
                 ev = version["evaluation"]
                 print("Synthetic holdout", ev)
                 assert ev["training"] == 120 and ev["holdout"] == 30
+                assert ev["hybrid"]["detected_episodes"] == 6
                 assert ev["last_training"] < ev["first_test"]
                 assert ev["max_export_error"] < 1e-10 and ev["forest"]["positives"] == 12
                 assert len(ev["features_used"]) == len(NAMES)
@@ -101,6 +102,8 @@ def test_real_training_restart_scoring_and_alert():
                 assert 0 < len(results) <= 4
                 assert all(a["anomaly_score"] > ev["threshold"] for a in results)
                 assert results[0]["evidence_json"]["deviations"]
+                assert results[0]["anomaly_type"] == "range_deviation"
+                assert results[0]["evidence_json"]["trigger"] == "range_deviation"
                 assert (await http.get(status)).json()["model"]["scored"] == 4
                 rule = dict(
                     application_id=ident,
@@ -121,3 +124,44 @@ def test_real_training_restart_scoring_and_alert():
                 assert len((await http.get(findings)).json()) == len(results)
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize(("seed", "rate"), [(17, 6), (91, 15), (203, 8), (514, 12)])
+@pytest.mark.usefixtures("migrated")
+def test_independent_holdouts(seed, rate):
+    async def run():
+        async with lifespan(app), client() as http:
+            ident, headers = await provision(http, "holdout")
+            start = minute(datetime.now(UTC)) - timedelta(minutes=180)
+            await send(http, headers, list(generate(start, 150, seed=seed, rate=rate)))
+            result = await http.post(
+                f"/api/v1/ml/train?application_id={ident}", headers=BROWSER, json={}
+            )
+            ev = result.raise_for_status().json()["evaluation"]
+            assert ev["hybrid"]["detected_episodes"] == 6
+            assert ev["hybrid"]["recall"] == 1
+            for method in ("forest", "baseline", "hybrid"):
+                metrics = ev[method]
+                assert metrics["episodes"] == 6 and metrics["positives"] == 12
+                assert 0 <= metrics["false_positive_rate"] <= 1
+                assert 0 <= metrics["detected_episodes"] <= metrics["episodes"]
+                print("holdout", seed, method, metrics)
+
+    asyncio.run(run())
+
+
+def test_decision_policy_and_legacy_versions():
+    names = ["average_ms", "p95_ms", "cpu_percent", "critical_count"]
+    legacy = dict(names=names, means=[10, 10, 10, 0], scales=[1, 1, 1, 0], threshold=0.6)
+    model = {**legacy, "bounds": {key: [5, 15] for key in names}}
+    model["bounds"]["critical_count"] = [0, 0]
+    # High forest score alone should not trigger a new hybrid model.
+    assert decide(legacy, [10, 10, 10, 0], 0.8)[0] == "isolation_forest"
+    assert decide(model, [10, 10, 10, 0], 0.8)[0] is None
+    assert decide(model, [13, 13, None, 0], 0.8)[0] is None
+    assert decide(model, [13, 13, 13, 0], 0.8)[0] == "corroborated_forest"
+    assert decide(model, [13, 13, 13, 0], 0.2)[0] is None
+    assert decide(model, [14, 10, 10, 0], 0.2)[0] is None
+    assert decide(model, [18, 10, 10, 0], 0.2)[0] == "range_deviation"
+    assert decide(model, [None, None, None, 1], 0.2)[0] == "range_deviation"
+    assert decide(model, [None] * 4, 0.8)[0] is None

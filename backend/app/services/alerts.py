@@ -183,11 +183,27 @@ class AlertMonitor:
         self.degraded = False
         self.task = None
 
+    async def enabled_ids(self):
+        cursor = 0
+        while not self.stop.is_set():
+            async with AsyncSession(self.engine) as db:
+                ids = (
+                    await db.scalars(
+                        select(AlertRule.id)
+                        .where(AlertRule.enabled, AlertRule.id > cursor)
+                        .order_by(AlertRule.id)
+                        .limit(64)
+                    )
+                ).all()
+            for ident in ids:
+                yield ident
+            if len(ids) < 64:
+                break
+            cursor = ids[-1]
+
     async def scan(self):
-        async with AsyncSession(self.engine) as db:
-            ids = (await db.scalars(select(AlertRule.id).where(AlertRule.enabled))).all()
         failed = False
-        for ident in ids:
+        async for ident in self.enabled_ids():
             if self.stop.is_set():
                 break
             try:

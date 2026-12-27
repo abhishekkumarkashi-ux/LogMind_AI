@@ -86,3 +86,7 @@ Revision 0008 adds `incidents`, `incident_evidence`, and `incident_events`. `inc
 ## Phase 14 · Reports
 
 Revision 0009 adds `report_schedules` keyed by `owner_id` (`CASCADE`) and optional `application_id` (`CASCADE`), storing `name` (unique per owner), `period` (`daily`, `weekly`, `monthly`), `format` (`pdf`, `json`, `csv`), `enabled`, `last_run_at`, and IST-aligned UTC `next_run_at`, indexed by `(owner_id, id)`. Downgrading to 0008 drops scheduled report definitions.
+
+## Revision 0010
+
+Each schedule keeps one deferred JSON snapshot and its UTC generation time. The scheduler finds due rows using the enabled and next-run index. Changing application or period clears the snapshot. Deleting an application removes its schedules and clears the owner's all-application snapshots. Downgrading to 0009 removes stored snapshots and preserves schedule definitions. See [backup and recovery](../README.md#backup-and-recovery) before migrating.

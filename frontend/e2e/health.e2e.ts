@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 if (process.env.LOGMIND_BROWSER_TEST !== "isolated")
-  throw new Error("Use scripts/e2e.ps1 with the development servers stopped.");
+  throw new Error("Use scripts/e2e.ps1.");
 
 const password = "Test passphrase for the browser";
 async function register(page: Page, email: string) {
@@ -65,6 +65,9 @@ test("password change invalidates sessions and requires the new password", async
   await page.locator("#password").fill(password + " updated");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByText("Operational")).toBeVisible();
+  await page.getByRole("link", { name: "Account" }).click();
+  await page.getByRole("button", { name: "End all sessions" }).click();
+  await expect(page.getByRole("status")).toContainText("Signed out on all devices.");
 });
 
 test("application, service, heartbeat, key rotation and removal", async ({
@@ -100,7 +103,11 @@ test("application, service, heartbeat, key rotation and removal", async ({
   await button("Generate API key").click();
   await page.getByLabel("Key name").fill("Local client");
   await confirm("Generate key");
+  await expect(page.getByTestId("issued-key")).not.toContainText("lm_");
+  await page.getByRole("button", { name: "Show key" }).click();
   const token = await page.getByTestId("issued-key").innerText();
+  await page.getByRole("button", { name: "Hide key" }).click();
+  await expect(page.getByTestId("issued-key")).not.toContainText("lm_");
   await confirm("Done");
   await expect(page.getByTestId("issued-key")).toHaveCount(0);
   const send = (key: string) =>
@@ -155,6 +162,7 @@ test("application, service, heartbeat, key rotation and removal", async ({
   ).toBeLessThanOrEqual(375);
   await button("Rotate").click();
   await confirm("Rotate key");
+  await page.getByRole("button", { name: "Show key" }).click();
   const replacement = await page.getByTestId("issued-key").innerText();
   await confirm("Done");
   expect((await send(token)).status()).toBe(401);
@@ -173,7 +181,7 @@ test("explorer filters, saved searches, pagination, trace pivot and downloads", 
   request,
 }) => {
   await register(page, "explorer@example.org");
-  const write = { Origin: "http://localhost:5175", "X-LogMind-Request": "1" };
+  const write = { Origin: "http://localhost:5176", "X-LogMind-Request": "1" };
   const created = await page.request.post("/api/v1/applications", {
     headers: write,
     data: { name: "Billing", environment: "test" },
@@ -255,7 +263,7 @@ test("Live Logs streams, pauses, recovers and bounds browser history", async ({
   request,
 }) => {
   await register(page, "live@example.org");
-  const headers = { Origin: "http://localhost:5175", "X-LogMind-Request": "1" };
+  const headers = { Origin: "http://localhost:5176", "X-LogMind-Request": "1" };
   const id = (
     await (
       await page.request.post("/api/v1/applications", {
@@ -305,6 +313,17 @@ test("Live Logs streams, pauses, recovers and bounds browser history", async ({
     .getByLabel("Application", { exact: true })
     .selectOption(String(id));
   const line = page.locator(".live-entry");
+  async function heapSample(label: string) {
+    if (process.env.LOGMIND_HEAP_SAMPLE !== "1") return;
+    const heap = await page.evaluate(() => {
+      const memory = (performance as Performance & {
+        memory?: { usedJSHeapSize: number; totalJSHeapSize: number };
+      }).memory;
+      return { used: memory?.usedJSHeapSize, reserved: memory?.totalJSHeapSize };
+    });
+    console.log("Live JS heap", label, JSON.stringify(heap));
+  }
+  await heapSample("idle");
   await expect(page.locator(".live-strip strong")).toHaveText("Live");
   await push(1);
   await expect(line).toHaveCount(1);
@@ -344,6 +363,7 @@ test("Live Logs streams, pauses, recovers and bounds browser history", async ({
   await page.getByLabel("Auto-scroll").check();
   for (const start of [6, 106, 206]) await push(start, 100);
   await expect(line).toHaveCount(300);
+  await heapSample("300 rows");
   await expect(line.first()).toContainText("Payment #6");
   await expect(line.last()).toContainText("Payment #305");
   await expect(line.last()).toBeInViewport();
@@ -353,6 +373,7 @@ test("Live Logs streams, pauses, recovers and bounds browser history", async ({
   await page.getByRole("button", { name: "Resume" }).click();
   await expect(line.last()).toContainText("Payment #410");
   await expect(line.first()).toContainText("Payment #111");
+  await heapSample("after 410 events");
   await page.goto("/live?application_id=" + id);
   await expect(line).toHaveCount(50);
   await expect(line.first()).toContainText("Payment #361");
@@ -366,7 +387,7 @@ test("dashboard reconciles stored events, historical filters and current health"
   await register(page, "dashboard@example.org");
   await page.getByRole("link", { name: "Dashboard", exact: true }).click();
   await expect(page.getByText("No applications yet")).toBeVisible();
-  const headers = { Origin: "http://localhost:5175", "X-LogMind-Request": "1" };
+  const headers = { Origin: "http://localhost:5176", "X-LogMind-Request": "1" };
   const id = (
     await (
       await page.request.post("/api/v1/applications", {
@@ -442,7 +463,7 @@ test("Top-K rankings group normalized errors and compare timed routes", async ({
   request,
 }) => {
   await register(page, "ranking@example.org");
-  const headers = { Origin: "http://localhost:5175", "X-LogMind-Request": "1" };
+  const headers = { Origin: "http://localhost:5176", "X-LogMind-Request": "1" };
   const id = (
     await (
       await page.request.post("/api/v1/applications", {
@@ -517,7 +538,7 @@ test("alert rules open on ingestion, notify and track resolution", async ({
   request,
 }) => {
   await register(page, "alerts@example.org");
-  const headers = { Origin: "http://localhost:5175", "X-LogMind-Request": "1" };
+  const headers = { Origin: "http://localhost:5176", "X-LogMind-Request": "1" };
   const id = (
     await (
       await page.request.post("/api/v1/applications", {
@@ -601,23 +622,21 @@ test("machine learning trains a model, evaluates holdout, detects anomalies and 
 }) => {
   test.setTimeout(90000);
   await register(page, "ml@example.org");
-  const headers = { Origin: "http://localhost:5175", "X-LogMind-Request": "1" };
-  const id = (
-    await (
-      await page.request.post("/api/v1/applications", {
-        headers,
-        data: { name: "ML Demo" },
-      })
-    ).json()
-  ).id;
-  const token = (
-    await (
-      await page.request.post("/api/v1/applications/" + id + "/keys", {
-        headers,
-        data: { key_name: "ml" },
-      })
-    ).json()
-  ).api_key;
+  const headers = { Origin: "http://localhost:5176", "X-LogMind-Request": "1" };
+  const appRes = await page.request.post("/api/v1/applications", {
+    headers,
+    data: { name: "ML Demo" },
+  });
+  expect(appRes.ok()).toBeTruthy();
+  const id = (await appRes.json()).id;
+  expect(id).toBeTruthy();
+  const keyRes = await page.request.post("/api/v1/applications/" + id + "/keys", {
+    headers,
+    data: { key_name: "ml" },
+  });
+  expect(keyRes.ok()).toBeTruthy();
+  const token = (await keyRes.json()).api_key;
+  expect(token).toBeTruthy();
   const auth = { "X-API-Key": token };
   let seed = 42;
   const rand = () => {
@@ -708,9 +727,18 @@ test("machine learning trains a model, evaluates holdout, detects anomalies and 
     return out;
   };
   await page.getByRole("link", { name: "Machine learning", exact: true }).click();
-  await page
-    .getByLabel("Application", { exact: true })
-    .selectOption(String(id));
+  await expect(page).toHaveURL(/\/ml$/);
+  await expect(
+    page.getByRole("heading", { name: "Machine learning", exact: true }),
+  ).toBeVisible();
+  const appSelect = page.getByRole("combobox", {
+    name: "Application",
+    exact: true,
+  });
+  await expect(appSelect).toBeVisible();
+  await expect(appSelect).toBeEnabled();
+  await expect(appSelect.locator(`option[value="${id}"]`)).toHaveCount(1);
+  await appSelect.selectOption(String(id));
   await expect(page.locator(".ml-status b")).toHaveText("insufficient data");
   const training = batch(0, totalMin);
   for (let i = 0; i < training.length; i += 100) {
@@ -732,6 +760,7 @@ test("machine learning trains a model, evaluates holdout, detects anomalies and 
   });
   await expect(page.locator(".ml-status b")).toHaveText("trained");
   await expect(page.getByText(/Synthetic benchmark/).first()).toBeVisible();
+  await expect(page.getByText("Hybrid (active)", { exact: true })).toBeVisible();
   await expect(page.getByText("No detections on this page.")).toBeVisible();
   expect(
     (
@@ -771,6 +800,7 @@ test("machine learning trains a model, evaluates holdout, detects anomalies and 
     timeout: 40000,
   });
   await finding.click();
+  await expect(page.getByText(/range deviation|corroborated forest/).first()).toBeVisible();
   await expect(page.getByText(/Investigation suggestion/).first()).toBeVisible();
   await page.screenshot({ path: "../.runtime/ml.png", fullPage: true });
   await page.setViewportSize({ width: 375, height: 780 });
@@ -788,7 +818,7 @@ test("incidents link scoped evidence through resolution and human verification",
   request,
 }) => {
   await register(page, "incidents@example.org");
-  const headers = { Origin: "http://localhost:5175", "X-LogMind-Request": "1" };
+  const headers = { Origin: "http://localhost:5176", "X-LogMind-Request": "1" };
   const id = (
     await (
       await page.request.post("/api/v1/applications", {
@@ -897,7 +927,7 @@ test("assistant requires consent, retrieves cited evidence, falls back offline a
   request,
 }) => {
   await register(page, "assistant@example.org");
-  const headers = { Origin: "http://localhost:5175", "X-LogMind-Request": "1" };
+  const headers = { Origin: "http://localhost:5176", "X-LogMind-Request": "1" };
   const id = (
     await (
       await page.request.post("/api/v1/applications", {
@@ -960,7 +990,7 @@ test("reports preview scoped metrics, download PDF/JSON/CSV and manage schedules
   request,
 }) => {
   await register(page, "reports@example.org");
-  const headers = { Origin: "http://localhost:5175", "X-LogMind-Request": "1" };
+  const headers = { Origin: "http://localhost:5176", "X-LogMind-Request": "1" };
   const id = (
     await (
       await page.request.post("/api/v1/applications", {
@@ -1015,6 +1045,9 @@ test("reports preview scoped metrics, download PDF/JSON/CSV and manage schedules
   await expect(page.getByText("Weekly SRE report")).toBeVisible();
   await page.getByRole("button", { name: "Run now", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Weekly SRE report");
+  const saved = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Saved PDF" }).click();
+  expect(await (await saved).failure()).toBeNull();
   await page.getByRole("button", { name: "Disable", exact: true }).click();
   await expect(page.getByRole("button", { name: "Enable", exact: true })).toBeVisible();
   await page.screenshot({ path: "../.runtime/reports.png", fullPage: true });

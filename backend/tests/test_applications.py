@@ -139,6 +139,23 @@ def test_heartbeat_and_key_lifecycle():
     asyncio.run(run())
 
 
+def test_key_management_requires_owner_and_single_credential():
+    async def run():
+        async with lifespan(app), account() as owner, account("other@example.org") as other:
+            await owner.post(APPS, json=APP)
+            keys = APPS + "/1/keys"
+            token = (await owner.post(keys, json=KEY)).json()["api_key"]
+            assert (await other.get(keys)).status_code == 404
+            assert (await other.post(keys + "/1/rotate", json={})).status_code == 404
+            assert (await other.delete(keys + "/1")).status_code == 404
+            duplicate = [("X-API-Key", token), ("X-API-Key", token)]
+            denied = await owner.post(BEAT, json={}, headers=duplicate)
+            assert denied.status_code == 401 and token not in denied.text
+            assert (await owner.post(BEAT, json={}, headers={"X-API-Key": token})).is_success
+
+    asyncio.run(run())
+
+
 def test_viewer_and_expiration():
     async def run():
         async with lifespan(app), account() as http:
@@ -150,6 +167,8 @@ def test_viewer_and_expiration():
             await http.post("/api/v1/auth/login", json=OWNER)
             assert (await http.get(keys)).status_code == 200
             assert (await http.post(keys, json=KEY)).status_code == 403
+            assert (await http.post(keys + "/1/rotate", json={})).status_code == 403
+            assert (await http.delete(keys + "/1")).status_code == 403
             assert (await http.delete(APPS + "/1")).status_code == 403
             assert (await http.post(BEAT, json={}, headers=headers)).status_code == 401
             await assign(OWNER["email"], Role.admin)

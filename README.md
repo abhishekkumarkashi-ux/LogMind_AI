@@ -1,26 +1,38 @@
 # LogMind AI
 
-A local observability platform in development. Register an account, sign in and check the browser-to-API path and SQLite readiness. Manage applications and services, generate API keys and verify explicit heartbeats. Send structured logs and inspect recent events. Search and export stored messages from Log Explorer. Follow incoming events in [Live Logs](http://localhost:5175/live). AI is planned for a later phase.
+[Continuous integration](docs/DEVELOPMENT.md#continuous-integration) covers Windows regression tests, the production build, Edge and recurring dependency checks.
+
+The [Phase 23 dependency update](docs/SECURITY.md#phase-23-dependency-updates) cleared all Phase 22 advisory matches. Use the updated locks. The earlier Phase 21 draft still contains the affected versions.
+
+[Phase 21 release verification](docs/REVIEWER_HANDOFF.md#automated-release-and-recovery-check) checks a review ZIP, repeated migrations and a point-in-time database restore.
+
+[Phase 20 assistant evaluation](docs/ASSISTANT_EVALUATION.md) covers offline citation relevance and no-evidence responses.
+
+[Low-memory setup](LOW_MEMORY_SETUP.md) · [Load results](LOAD_TEST_RESULTS.md) · [Current audit](CURRENT_AUDIT.md) · [Previous validation](VALIDATION_REPORT.md) · [Independent review brief](docs/REVIEWER_HANDOFF.md)
+
+A local observability platform in development. Register an account, sign in and check the browser-to-API path and SQLite readiness. Manage applications and services, generate API keys and verify explicit heartbeats. Send structured logs and inspect recent events. Search and export stored messages from Log Explorer. Follow incoming events in [Live Logs](http://localhost:5175/live). Train local anomaly models, manage incidents and retrieve cited evidence with the offline assistant.
 
 ## Run on Windows
 
-Use Python 3.12 with the Windows launcher, Node 24 LTS with npm and Windows PowerShell 5.1. Run from this repository. Installation needs PyPI and npm access. The commands below use a process-only execution policy for the local scripts. Review scripts before running them.
+Use Python 3.12 and 3.13 with the Windows launcher, Node 24 LTS with npm and Windows PowerShell 5.1. Run from this repository. Installation needs PyPI and npm access. The commands below use a process-only execution policy for the local scripts. Review scripts before running them.
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1
 ```
 
-Open [Create account](http://localhost:5175/register) and enter a name, email and 15–128 character passphrase. New accounts start as Developers and sign in automatically. Returning users can [sign in](http://localhost:5175/login). Use **Account** for password changes and sign-out. See [account security](docs/SECURITY.md) for local role assignment. On System health select **Run checks**. Look for two new rows from the current time. Compare [direct readiness](http://127.0.0.1:8010/health/ready) with [proxied readiness](http://localhost:5175/health/ready). Both should report `ready` and the same installation time. Explore [OpenAPI](http://127.0.0.1:8010/docs).
+Open [Create account](http://localhost:5175/register) and enter a name, email and 15–128 character passphrase. New accounts start as Developers and sign in automatically. Returning users can [sign in](http://localhost:5175/login). Use **Account** for password changes and sign-out. Use **Account → End all sessions** to sign out on every device. Application API keys stay active until revoked or expired, subject to owner permissions. See [account security](docs/SECURITY.md) for role assignment, key handling and offline dependency checks. On System health select **Run checks**. Look for two new rows from the current time. Compare [direct readiness](http://127.0.0.1:8010/health/ready) with [proxied readiness](http://localhost:5175/health/ready). Both should report `ready` and the same installation time. Explore [OpenAPI](http://127.0.0.1:8010/docs).
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\test.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\stop.ps1
-# Optional browser suite with Microsoft Edge installed and both ports free
+# Optional Edge suite on separate ports 8011 and 5176
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\e2e.ps1
 ```
 
-After setup, use start and stop for daily work. Stop before reinstalling. The browser suite uses a new database in Windows Temp and stops its own servers. Restart with start.ps1 to return to your regular workspace. No admin rights, Docker, GPU, cloud account or API key needed.
+After setup, use start and stop for daily work. Stop before reinstalling. The browser suite uses a new database in Windows Temp and stops its own servers. You can keep your regular servers running during the browser suite. No admin rights, Docker, GPU, cloud account or API key needed.
+
+See [SDK crash recovery](sdk/python/README.md#optional-crash-recovery) for optional persistent buffering and [endurance checks](docs/ENDURANCE.md) for controlled mixed workloads.
 
 ## Connect an application
 
@@ -104,7 +116,7 @@ Rules check stored data on creation and after each three-second evaluation inter
 
 ## Machine learning
 
-Install the optional CPU training environment once with `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup-ml.ps1` (uses Python 3.13 in `%LOCALAPPDATA%\LogMindAI\ml-venv`). Open [Machine learning](http://localhost:5175/ml), choose an application with at least 60 complete, nonempty one-minute windows over the last 30 days and select **Train model**. Training runs an 80/20 time-split Isolation Forest and compares it against a 3σ baseline.
+Install the optional CPU training environment once with `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup-ml.ps1` (uses Python 3.13 in `%LOCALAPPDATA%\LogMindAI\ml-venv`). Open [Machine learning](http://localhost:5175/ml), choose an application with at least 60 complete, nonempty one-minute windows over the last 30 days and select **Train model**. New models use a hybrid detector. The earliest 80% of complete minutes determine the forest, observed ranges, means and standard deviations. The remaining minutes compare the active policy with the forest alone and a three-sigma baseline. Existing models keep their original behavior until you choose **Retrain model**.
 
 To test with opt-in synthetic scenarios on a dedicated demo application, set `LOGMIND_DEMO_API_KEY` and run:
 
@@ -121,3 +133,71 @@ Open [Incidents](http://localhost:5175/incidents) or follow **Open incident →*
 ## Assistant
 
 Open [Assistant](http://localhost:5175/assistant), optionally pick an application, check the explicit consent box, and ask a question about errors, timeouts, anomalies, or verified fixes. Retrieval runs 100% locally with TF-IDF across your owned records and returns numbered citations (`C1`, `C2`, …) with source links. External mode demonstrates graceful offline fallback when no provider is configured, and instruction-like text is flagged as untrusted data. [Assistant API reference](docs/API.md).
+
+## Reports
+
+Open [Reports](http://localhost:5175/reports), choose all applications or one application, pick `Daily`, `Weekly`, `Monthly`, or a custom IST date range (up to 366 days), and download scoped **PDF**, **JSON**, or **CSV** summaries covering logs, alerts, anomalies, incidents, and human-verified solutions. Enabled schedules save the latest completed IST calendar day, Monday–Sunday week or month. The API checks every 30 seconds. After downtime, only the most recent completed period is generated. **Saved** downloads the retained snapshot. **Current** downloads a fresh rolling preview. **Run now** replaces the saved snapshot using today or the trailing 7 or 30 days, including today. Disabling stops automatic runs. No email or cloud delivery is configured. [Reports API reference](docs/API.md).
+
+## Guarded performance check
+
+From the repository root in Windows PowerShell, run the following in the development environment.
+
+```powershell
+Push-Location backend
+try {
+    & "$env:LOCALAPPDATA\LogMindAI\venv\Scripts\python.exe" -m scripts.benchmark --max-events 100000
+} finally { Pop-Location }
+```
+
+Omit the flag for a 1,000-event smoke run. The cumulative stages are 1,000, 5,000, 10,000, 25,000, 50,000 and 100,000 events. Each run uses a fresh temporary SQLite database and an in-process API client. No running server is required. The runner checks available memory and disk before migration, between batches and around queries. It exits early at 90% physical memory load, below 768 MiB available RAM or below 1 GiB free disk. Wait for resources to recover before retrying.
+
+Each completed stage prints JSON with incremental throughput including worker drain and any throttling, three timings and their median per query, database storage including SQLite side files and the lowest sampled system memory available during that stage. Timings exclude network and browser overhead.
+
+## Backup and recovery
+
+Run from the project root. These commands assume the default data directory. For a custom installation, substitute the actual database path. Store backups privately outside sync folders. They include logs, account records, keys in hashed form, session records and saved reports.
+
+```powershell
+$localRoot = Join-Path $env:LOCALAPPDATA 'LogMindAI'
+$python = Join-Path $localRoot 'venv\Scripts\python.exe'
+$stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+$copy = Join-Path $localRoot "backups\backup-$stamp.sqlite3"
+& $python backend/scripts/copy_database.py "$localRoot\data\logmind.sqlite3" $copy
+if ($LASTEXITCODE -ne 0) { throw 'Backup failed' }
+```
+
+The SQLite backup API includes committed WAL data. To rehearse recovery, keep the source intact. Use the backup path above or set `$copy` to an existing backup file. Stop the regular servers before starting the restored installation on the same ports.
+
+```powershell
+$recovery = Join-Path $localRoot "recovery-$(Get-Date -Format yyyyMMdd-HHmmss)"
+& $python backend/scripts/copy_database.py $copy "$recovery\logmind.sqlite3"
+if ($LASTEXITCODE -ne 0) { throw 'Restore failed' }
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\stop.ps1
+if ($LASTEXITCODE -ne 0) { throw 'Stop failed' }
+$previousData = $env:LOGMIND_DATA_DIR
+$env:LOGMIND_DATA_DIR = $recovery
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1
+Invoke-RestMethod http://127.0.0.1:8010/health/ready
+```
+
+Confirm ready status at revision 0010. Sign in and compare known application names, event IDs, counts and access boundaries against the backup date. The copy utility rejects existing destinations and verifies database integrity and foreign keys. A restored database reflects credentials and sessions at backup time. Review access before using it as the primary database. To return to the original in the same shell, run the following.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\stop.ps1
+$env:LOGMIND_DATA_DIR = $previousData
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1
+```
+
+## Release check and demo
+
+From the project root run `& "$env:LOCALAPPDATA\LogMindAI\venv\Scripts\python.exe" scripts/verify_release.py --install`. This checks the committed Git revision in temporary storage, creates a new Python 3.12 environment, installs backend and web dependencies, and reuses the installed Python 3.13 ML environment. It exercises registration, SDK delivery, backup and recovery, stream delivery, search, analytics, training, anomaly alerts, incident evidence, verified resolution, retrieval, report downloads and account isolation. No live application data is needed.
+
+For the same demonstration from working files use `Push-Location backend`, then `& "$env:LOCALAPPDATA\LogMindAI\venv\Scripts\python.exe" -m pytest -v tests/test_acceptance.py`, then `Pop-Location`. Run the Edge suite separately on isolated ports 8011 and 5176 using `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\e2e.ps1`.
+
+## Local validation and independent review
+
+- [Latest detector comparison and test results](VALIDATION_REPORT.md)
+- [Run the guarded multiprocess HTTP test](docs/LOCAL_DEPLOYMENT.md)
+- [Independent reviewer instructions](docs/REVIEWER_HANDOFF.md)
+
+The application runs as one local API worker. The load test starts two producer processes on the same Windows machine using a temporary database. Optional distributed deployment remains a separate staging exercise. To regenerate the review archive from a clean Git checkout, run `& "$env:LOCALAPPDATA\LogMindAI\venv\Scripts\python.exe" scripts/package_review.py`. The files stay in the local `review` directory.

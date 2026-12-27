@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import ForeignKey, Index, UniqueConstraint
+from sqlalchemy import JSON, ForeignKey, Index, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.security import utc_now
@@ -11,6 +11,7 @@ class ReportSchedule(Base):
     __tablename__ = "report_schedules"
     __table_args__ = (
         UniqueConstraint("owner_id", "name"),
+        Index("ix_reports_due", "enabled", "next_run_at"),
         Index("ix_report_schedules_owner", "owner_id", "id"),
         {"sqlite_autoincrement": True},
     )
@@ -26,3 +27,5 @@ class ReportSchedule(Base):
     created_at: Mapped[datetime] = mapped_column(default=utc_now)
     last_run_at: Mapped[datetime | None]
     next_run_at: Mapped[datetime]
+    snapshot: Mapped[dict | None] = mapped_column(JSON, deferred=True)
+    snapshot_at: Mapped[datetime | None]

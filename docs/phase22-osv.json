@@ -1,0 +1,153 @@
+{
+  "timestamp": "2026-12-26T19:01:05.344992+00:00",
+  "source": "https://api.osv.dev/v1/querybatch",
+  "packages": 411,
+  "inventory_sha256": "f75ded533ffa5934ce1e5baab0846d3acee16b64cd0831af10a0ca0b281e5865",
+  "status": "findings",
+  "findings": [
+    {
+      "ecosystem": "PyPI",
+      "name": "pydantic-settings",
+      "version": "2.13.1",
+      "advisory": "GHSA-4xgf-cpjx-pc3j"
+    },
+    {
+      "ecosystem": "PyPI",
+      "name": "pytest",
+      "version": "8.4.2",
+      "advisory": "GHSA-6w46-j5rx-g56g"
+    },
+    {
+      "ecosystem": "PyPI",
+      "name": "pytest",
+      "version": "8.4.2",
+      "advisory": "PYSEC-2026-1845"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "minimatch",
+      "version": "10.2.6",
+      "advisory": "GHSA-c859-jr93-m5j4"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "minimatch",
+      "version": "10.2.6",
+      "advisory": "GHSA-g3hv-75wg-m249"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "react-router",
+      "version": "7.13.0",
+      "advisory": "GHSA-2j2x-hqr9-3h42"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "react-router",
+      "version": "7.13.0",
+      "advisory": "GHSA-2rq8-3rm6-2w8f"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "react-router",
+      "version": "7.13.0",
+      "advisory": "GHSA-337j-9hxr-rhxg"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "react-router",
+      "version": "7.13.0",
+      "advisory": "GHSA-49rj-9fvp-4h2h"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "react-router",
+      "version": "7.13.0",
+      "advisory": "GHSA-7m2v-44vx-v55w"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "react-router",
+      "version": "7.13.0",
+      "advisory": "GHSA-84g9-w2xq-vcv6"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "react-router",
+      "version": "7.13.0",
+      "advisory": "GHSA-8646-j5j9-6r62"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "react-router",
+      "version": "7.13.0",
+      "advisory": "GHSA-8wpx-2pj4-ggvx"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "react-router",
+      "version": "7.13.0",
+      "advisory": "GHSA-8x6r-g9mw-2r78"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "react-router",
+      "version": "7.13.0",
+      "advisory": "GHSA-chx6-hx7r-mcp5"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "react-router",
+      "version": "7.13.0",
+      "advisory": "GHSA-f22v-gfqf-p8f3"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "react-router",
+      "version": "7.13.0",
+      "advisory": "GHSA-h8fp-f39c-q6mh"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "react-router",
+      "version": "7.13.0",
+      "advisory": "GHSA-mjj8-rxh9-q8f5"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "react-router",
+      "version": "7.13.0",
+      "advisory": "GHSA-qhgm-jj2j-75wj"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "react-router",
+      "version": "7.13.0",
+      "advisory": "GHSA-qwww-vcr4-c8h2"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "react-router",
+      "version": "7.13.0",
+      "advisory": "GHSA-rxv8-25v2-qmq8"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "react-router",
+      "version": "7.13.0",
+      "advisory": "GHSA-wrjc-x8rr-h8h6"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "react-router",
+      "version": "7.13.0",
+      "advisory": "GHSA-x8j4-g9rr-8j87"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "zod",
+      "version": "4.3.0",
+      "advisory": "GHSA-mrhx-c7xc-m3w5"
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 -r requirements.txt
-pytest>=8.3,<9
+pytest>=9.2,<10
 httpx>=0.28,<0.29
 ruff>=0.12,<0.16
+psutil>=7.2.2,<8

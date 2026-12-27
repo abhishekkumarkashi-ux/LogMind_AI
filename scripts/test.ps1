@@ -1,5 +1,7 @@
 . "$PSScriptRoot\common.ps1"
 Assert-Environment
+Invoke-Checked $Python -m ruff check "$Root\kaggle_endurance_runner.py"
+Invoke-Checked $Python -m ruff format --check "$Root\kaggle_endurance_runner.py"
 Push-Location $Backend
 try {
     Invoke-Checked $Python -m ruff check .

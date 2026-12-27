@@ -3,5 +3,5 @@ export default defineConfig({
   testDir: "./e2e",
   testMatch: "**/*.e2e.ts",
   workers: 1,
-  use: { channel: "msedge", baseURL: "http://localhost:5175" },
+  use: { channel: "msedge", baseURL: "http://localhost:5176" },
 });

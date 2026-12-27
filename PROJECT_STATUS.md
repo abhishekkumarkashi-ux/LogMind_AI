@@ -1,6 +1,42 @@
 # LogMind AI · 26 December 2026
 
-Phases 0–13 are complete. Continue with Phase 14, reports. The development servers were left running. Start the next session by checking [issues](KNOWN_ISSUES.md), [tasks](TASKS.md), git status and current files. Full commands and measurements are in [TEST_REPORT.md](TEST_REPORT.md).
+Local Phases 0-17 have passed their documented checks. See the [remediation report](REMEDIATION_REPORT.md) for remaining limitations. Phase 18 is optional.
+
+## Phase 25 hosted release checks | 27 December 2026
+
+The [verification branch workflow](.github/workflows/ci.yml) now checks migration and point-in-time recovery from the commit archive. Use the Actions results for the exact commit to verify hosted execution. Weekly scheduling still requires the workflow on the default branch.
+
+## Phase 24 continuous integration | 27 December 2026
+
+The [workflow](docs/DEVELOPMENT.md#continuous-integration) passed actionlint and a local rehearsal with fresh environments. All 158 tests passed. The live OSV check returned no findings. The workflow has not been pushed or run on hosted runners. Merge requirements remain unchanged.
+
+## Phase 23 dependency updates | 27 December 2026
+
+The [updated locks](docs/SECURITY.md#phase-23-dependency-updates) passed the offline consistency check and returned no OSV matches across 425 package versions. The Phase 21 archive remains blocked. Independent review and a second Windows installation remain open.
+
+## Phase 22 dependency checks | 27 December 2026
+
+The [advisory gate](docs/SECURITY.md#phase-22-advisory-checks) blocked the Phase 21 archive on 24 records across five dependencies. The earlier audit score predates these findings.
+
+## Phase 21 release verification | 27 December 2026
+
+The [fresh installation and recovery check](TEST_REPORT.md#phase-21-release-verification-on-27-december-2026) passed on the development machine with 133 tests. The verifier now accepts trusted review manifests. The second Windows machine and independent review remain open.
+
+## Phase 20 offline assistant quality | 27 December 2026
+
+The [synthetic retrieval evaluation](docs/ASSISTANT_EVALUATION.md) recorded 16/16 relevant citations and 6/6 correct abstentions after filtering common query words. Field accuracy remains unknown. The Phase 19 review draft predates this work.
+
+## Phase 19 security hardening
+
+The [security guide](docs/SECURITY.md) covers account-wide session revocation, masked key display, request guards and offline dependency checks. Phase 22 added online advisory checks.
+
+## Kaggle endurance verification
+
+[Version 2 passed the one-hour workload](KAGGLE_VALIDATION.md) with 360,000 unique persisted events and no failed requests. The current audit is 93/100. A second Windows installation and independent security review remain open.
+
+## Local resource audit
+
+Working tree based on `bd0fc96` on 26 December 2026. The [current audit](CURRENT_AUDIT.md) records 137 passing tests across four suites and a passing build. Earlier results below refer to their respective snapshots. Read [load results](LOAD_TEST_RESULTS.md) and [low-memory setup](LOW_MEMORY_SETUP.md) before repeating a workload. Independent review and distributed deployment remain open.
 
 ## Phase 0
 
@@ -415,3 +451,49 @@ Phases 0–13 are complete. Continue with Phase 14, reports. The development ser
 **CONCEPTS IMPLEMENTED:** Sublinear TF-IDF, smoothed IDF, L2-normalized cosine similarity, untrusted-data separation, prompt-injection pattern detection, explicit user consent, graceful offline fallback and citation grounding.
 
 **NEXT PHASE:** 14, reports (scheduled periods and scoped PDF, JSON and CSV downloads).
+
+## Phase 14
+
+**PHASE NUMBER:** 14<br>
+**PHASE NAME:** Reports<br>
+**STATUS:** Complete for local development
+
+**IMPLEMENTED FEATURES:** Owner-scoped report previews and attachment downloads in JSON, formula-safe CSV, and pure-Python PDF 1.4 (`%PDF-1.4`, Helvetica Type1 fonts, automatic pagination). Aggregates logs, alerts, ML anomalies, incidents, human-verified solutions, top errors, and application heartbeat status across `daily`, `weekly`, `monthly`, or custom IST ranges (up to 366 days). Added `report_schedules` CRUD, IST-aligned `next_run_at` calculation, on-demand run execution, and the lazy-loaded `/reports` workspace.
+
+**FILES CREATED:** backend/app/models/reports.py, backend/migrations/versions/0009_reports.py, backend/app/services/reports.py, backend/app/api/v1/reports.py, backend/tests/test_reports.py, frontend/src/Reports.tsx and frontend/src/reports.css.
+
+**FILES MODIFIED:** Backend main.py and test_health.py. Frontend App.tsx, Session.tsx, package.json and health.e2e.ts. README, tracking files and engineering guides.
+
+**DATABASE CHANGES:** Migrated to revision `0009`. Added `report_schedules` with unique `(owner_id, name)` constraint and `(owner_id, id)` index.
+
+**API CHANGES:** Added `/api/v1/reports/preview`, `/export`, `/schedules`, `/schedules/{schedule_id}`, and `/schedules/{schedule_id}/run`. See [API guide](docs/API.md).
+
+**TESTS EXECUTED:** Ruff, format, pytest (backend + SDK), ESLint, Vitest, strict TypeScript, Vite build, isolated Edge E2E (PDF/JSON/CSV downloads, schedule create/run/disable, 375px mobile width, and screenshot inspection), migration, readiness, OpenAPI, SQLite integrity and resource measurement.
+
+**TEST RESULTS:** 44 backend, 16 SDK, 8 frontend and 13 Edge cases passed. Startup working set 198.2 MiB excluding the browser. SQLite main file 282,624 bytes. [Test report](TEST_REPORT.md).
+
+**KNOWN ISSUES:** Schedule execution is on demand (no background email/cloud delivery). Pure-Python PDF uses ASCII/Latin-1 text and limits application listing to 40 rows. See [limitations](KNOWN_ISSUES.md).
+
+**HOW TO RUN:** Regular servers are running. Follow [README.md](README.md) for startup instructions.
+
+**HOW TO VERIFY:** Open [Reports](http://localhost:5175/reports), select an application and period, download PDF/JSON/CSV exports, and create, run, disable, or delete a scheduled report.
+
+**CONCEPTS IMPLEMENTED:** Pure-Python PDF 1.4 generation with xref byte offsets, CSV formula-injection neutralization, `X-Content-Type-Options: nosniff`, IST-aligned UTC schedule boundaries and owner-scoped multi-domain aggregation.
+
+**NEXT PHASE:** 15, optimization (benchmark 1k through 100k events in guarded stages).
+
+## Phase 15
+
+The guarded benchmark completed through 100,000 events. The final stage verified counts, error totals, p95, search results and an empty processing backlog. The runner now takes three query samples per stage. Available memory varies across runs. See [measurements](TEST_REPORT.md).
+
+## Phase 16
+
+Added recovery, concurrent ingestion, tenant isolation and the SDK-to-report journey to the automated suite. Revision 0010 enables local scheduled snapshots. The regular servers were restarted after a verified backup. Both readiness endpoints returned ready with WAL, foreign keys and FTS5 enabled. See [audit follow-up](REMEDIATION_REPORT.md).
+
+## Phase 17
+
+The [README](README.md) documents clean verification, demo, backup, restoration into a separate directory and returning to the original installation. The recovery test uses a disposable database and the same copy utility as the written procedure. Real traffic and multi-worker deployment are outside local acceptance.
+
+## Local validation after acceptance
+
+The [latest validation report](VALIDATION_REPORT.md) records the hybrid detector comparison and resource-guarded HTTP trials. New training enables the hybrid policy. Historical models retain their original behavior. The [review handoff](docs/REVIEWER_HANDOFF.md) is ready for an authorized assessor. The owner requested local testing only. The optional multi-host deployment and independent assessment are still open.

@@ -6,6 +6,13 @@ $Local = Join-Path $env:LOCALAPPDATA 'LogMindAI'
 $Venv = Join-Path $Local 'venv'
 $Python = Join-Path $Venv 'Scripts\python.exe'
 $Runtime = Join-Path $Root '.runtime'
+$ApiPort = 8010
+$WebPort = 5175
+if ($env:LOGMIND_BROWSER_TEST -eq 'isolated') {
+    $Runtime = Join-Path $Runtime 'e2e'
+    $ApiPort = 8011
+    $WebPort = 5176
+}
 
 function Invoke-Checked {
     param([string]$Program, [Parameter(ValueFromRemainingArguments=$true)][string[]]$Arguments)

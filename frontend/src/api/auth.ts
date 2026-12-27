@@ -44,6 +44,6 @@ async function request(path: string, body?: object, signal?: AbortSignal) {
 export const getProfile = (signal: AbortSignal) =>
   request("me", undefined, signal);
 export const submitAccount = (
-  path: "login" | "register" | "logout" | "change-password",
+  path: "login" | "register" | "logout" | "logout-all" | "change-password",
   body: object,
 ) => request(path, body);

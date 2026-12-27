@@ -20,11 +20,14 @@ class StripQuery(logging.Filter):
 
 
 async def run() -> None:
-    signal = ROOT.parent / ".runtime" / f"stop-{os.getpid()}"
+    isolated = os.getenv("LOGMIND_BROWSER_TEST") == "isolated"
+    runtime = ROOT.parent / ".runtime"
+    signal = (runtime / "e2e" if isolated else runtime) / f"stop-{os.getpid()}"
     signal.unlink(missing_ok=True)
+    port = 8011 if isolated else 8010
     server = uvicorn.Server(
         uvicorn.Config(
-            "app.main:app", host="127.0.0.1", port=8010, workers=1, ws_max_size=4096, ws_max_queue=4
+            "app.main:app", host="127.0.0.1", port=port, workers=1, ws_max_size=4096, ws_max_queue=4
         )
     )
     logging.getLogger("uvicorn.access").addFilter(StripQuery())

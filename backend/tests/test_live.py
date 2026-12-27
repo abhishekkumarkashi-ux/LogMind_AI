@@ -72,6 +72,29 @@ def test_permissions_and_revocation():
     asyncio.run(run())
 
 
+def test_end_sessions_wakes_idle_stream_and_preserves_other_accounts():
+    async def run():
+        async with lifespan(app), client() as http, client() as other:
+            ident, headers = await provision(http, "alice")
+            other_id, _ = await provision(other, "bob")
+            async with socket() as (send, read):
+                await read()
+                await send((await issue(http, ident)).json())
+                assert (await read())["through_id"] == 0
+                await send({"type": "resume", "after_id": 0})
+                await issue(http, ident)
+                await issue(other, other_id)
+                assert len(app.state.streams.tickets) == 2
+                response = await http.post("/api/v1/auth/logout-all", headers=BROWSER, json={})
+                assert response.status_code == 204
+                assert (await read())["code"] == 4401
+                remaining = list(app.state.streams.tickets.values())
+                assert [grant.subscription.application_id for grant in remaining] == [other_id]
+            assert (await http.post(PATH, headers=headers, json=EVENT)).is_success
+
+    asyncio.run(run())
+
+
 def test_bulk_and_recovery(monkeypatch):
     async def run():
         async with lifespan(app), client() as http:

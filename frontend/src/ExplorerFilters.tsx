@@ -57,7 +57,7 @@ export function Applications({
     queryKey: ["explorer-apps", user],
     refetchInterval: refresh ? 15000 : false,
     initialPageParam: 0,
-    retry: false,
+    retry: 1,
     queryFn: ({ pageParam, signal }) =>
       request<Application[]>("?offset=" + pageParam, "GET", undefined, signal),
     getNextPageParam: (last, _, offset) =>
@@ -65,10 +65,11 @@ export function Applications({
   });
   const list = apps.data?.pages.flat() ?? [];
   const missing = value && !list.some((a) => String(a.id) === value);
+  const loading = apps.isPending && !missing;
   const selected = useQuery({
     queryKey: ["explorer-app", user, value],
     enabled: !!missing,
-    retry: false,
+    retry: 1,
     queryFn: ({ signal }) =>
       request<Application>("/" + value, "GET", undefined, signal),
   });
@@ -76,11 +77,18 @@ export function Applications({
     <>
       <select
         aria-label="Application"
+        aria-busy={loading}
+        aria-invalid={apps.isError || undefined}
+        disabled={loading}
         value={value}
         onChange={(e) => change(e.target.value)}
       >
         <option value="">
-          {single ? "Select application" : "All applications"}
+          {loading
+            ? "Loading applications…"
+            : single
+              ? "Select application"
+              : "All applications"}
         </option>
         {missing && (
           <option value={value}>

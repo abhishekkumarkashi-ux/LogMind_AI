@@ -56,6 +56,7 @@ class ScheduleView(BaseModel):
     created_at: Timestamp
     last_run_at: Timestamp | None
     next_run_at: Timestamp
+    snapshot_at: Timestamp | None
 
 
 @router.get("/preview")
@@ -81,6 +82,10 @@ async def export_report(
     end: date | None = None,
 ):
     report = await build_report(db, user.id, application_id, period, start, end)
+    return download(report, format)
+
+
+def download(report, format):
     if format == "json":
         payload, media = render_json(report), "application/json"
     elif format == "csv":
@@ -96,6 +101,20 @@ async def export_report(
             "Cache-Control": "no-store",
         },
     )
+
+
+@router.get("/schedules/{schedule_id}/latest")
+async def latest(schedule_id: ResourceId, db: Database, user: CurrentUser):
+    row = (
+        await db.execute(
+            select(ReportSchedule.snapshot, ReportSchedule.format).where(
+                ReportSchedule.owner_id == user.id, ReportSchedule.id == schedule_id
+            )
+        )
+    ).first()
+    if not row or not row.snapshot:
+        raise HTTPException(404, "No saved report.")
+    return download(row.snapshot, row.format)
 
 
 @router.get("/schedules", response_model=list[ScheduleView])
@@ -161,6 +180,10 @@ async def update_schedule(schedule_id: ResourceId, data: ScheduleInput, db: Data
     if data.application_id is not None:
         await owned(db, user, data.application_id)
     now = utc_now()
+    if (schedule.application_id, schedule.period) != (data.application_id, data.period):
+        schedule.snapshot = None
+        schedule.snapshot_at = None
+        schedule.last_run_at = None
     schedule.name = data.name
     schedule.application_id = data.application_id
     schedule.period = data.period
@@ -217,6 +240,8 @@ async def run_schedule(schedule_id: ResourceId, db: Database, user: Writer):
         raise HTTPException(404, "Schedule not found.")
     now = utc_now()
     report = await build_report(db, user.id, schedule.application_id, schedule.period, None, None)
+    schedule.snapshot = report
+    schedule.snapshot_at = now
     schedule.last_run_at = now
     schedule.next_run_at = next_period_start(now, schedule.period)
     db.add(

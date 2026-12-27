@@ -8,6 +8,13 @@ from dataclasses import dataclass
 TOKEN = re.compile(r"[a-z0-9]{2,40}")
 STOP = frozenset(
     {
+        "an",
+        "at",
+        "in",
+        "is",
+        "of",
+        "on",
+        "to",
         "the",
         "and",
         "for",

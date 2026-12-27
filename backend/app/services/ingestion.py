@@ -73,21 +73,22 @@ async def persist(
             )
             if names != services.keys():
                 raise HTTPException(422, "Register each named service in this application first.")
-        records = [
-            {
-                **row,
-                "application_id": app_id,
-                "service_id": services.get(row["service"]),
-                "environment": row["environment"] or redact(env),
-            }
-            for row in fresh
-        ]
+        # Prepared dictionaries belong to this request. Refresh these fields on retry.
+        inherited = [row for row in fresh if not row["environment"]]
+        environment = redact(env)
+        for row in fresh:
+            row.update(application_id=app_id, service_id=services.get(row["service"]))
+            row["environment"] = row["environment"] or environment
         statement = (
             sqlite_insert(Log.__table__)
             .on_conflict_do_nothing(index_elements=["application_id", "event_id"])
             .returning(Log.id)
         )
-        ids = list(await db.scalars(statement, records))
+        try:
+            ids = list(await db.scalars(statement, fresh))
+        finally:
+            for row in inherited:
+                row["environment"] = None
         if ids:
             await db.execute(insert(PendingLog), [{"log_id": key} for key in ids])
     await db.commit()

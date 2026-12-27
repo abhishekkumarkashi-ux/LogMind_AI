@@ -53,6 +53,7 @@ type Schedule = {
   enabled: boolean;
   created_at: string;
   last_run_at: string | null;
+  snapshot_at: string | null;
   next_run_at: string;
 };
 
@@ -129,6 +130,7 @@ export default function Reports({
 
   const schedules = useQuery({
     queryKey: ["reports", user, "schedules"],
+    refetchInterval: 30000,
     queryFn: ({ signal }) =>
       reportApi<Schedule[]>("/schedules", "GET", undefined, signal),
     retry: false,
@@ -178,7 +180,7 @@ export default function Reports({
       ),
     onSuccess: (res) => {
       setRunMessage(
-        `Generated "${res.schedule.name}" (${res.report.start} to ${res.report.end} IST). Next run ${formatDate(res.schedule.next_run_at)}.`,
+        `Generated "${res.schedule.name}" (${res.report.start} to ${res.report.end} IST).${res.schedule.enabled ? " Next run " + formatDate(res.schedule.next_run_at) + "." : " Automatic runs disabled."}`,
       );
       invalidate();
     },
@@ -291,7 +293,7 @@ export default function Reports({
               <small>Incidents</small>
               <strong>{r.incidents.in_period}</strong>
               <span>
-                {r.incidents.open_now} open · {r.incidents.verified_solutions} verified
+                {r.incidents.open_now} open · {r.incidents.verified_solutions} verified in period
               </span>
             </article>
           </div>
@@ -349,8 +351,10 @@ export default function Reports({
       <section className="dash-panel">
         <h2>Scheduled reports</h2>
         <p>
-          Configure recurring IST-aligned reporting periods. No external email or
-          cloud storage is used; download exports directly at any time.
+          Automatic runs save the last complete IST day, Monday–Sunday week or
+          calendar month. After downtime, only the latest period is saved.
+          Run now replaces the saved copy using today, 7 days or 30 days.
+          Downloads stay local.
         </p>
 
         {runMessage && <p role="status">{runMessage}</p>}
@@ -429,15 +433,20 @@ export default function Reports({
                     {s.application_id
                       ? `App #${s.application_id}`
                       : "All applications"}{" "}
-                    · Next run {formatDate(s.next_run_at)}
+                    {s.enabled && `· Next run ${formatDate(s.next_run_at)}`}
                     {s.last_run_at
                       ? ` · Last run ${formatDate(s.last_run_at)}`
                       : ""}
                   </small>
                 </div>
                 <div className="dash-controls">
+                  {s.snapshot_at && (
+                    <a href={`/api/v1/reports/schedules/${s.id}/latest`} download>
+                      <Download size={14} /> Saved {s.format.toUpperCase()}
+                    </a>
+                  )}
                   <a href={downloadUrl(s.format, q)} download>
-                    <Download size={14} /> {s.format.toUpperCase()}
+                    <Download size={14} /> Current {s.format.toUpperCase()}
                   </a>
                   {writer && (
                     <>

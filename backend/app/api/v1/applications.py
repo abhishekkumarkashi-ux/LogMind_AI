@@ -76,6 +76,15 @@ async def update_app(app: Owned, data: ApplicationPatch, user: Writer, db: Datab
 
 @router.delete("/{app_id}", status_code=204, openapi_extra=WRITE_SCHEMA)
 async def remove_app(app: Owned, user: Writer, db: Database) -> None:
+    from sqlalchemy import update
+
+    from app.models.reports import ReportSchedule
+
+    await db.execute(
+        update(ReportSchedule)
+        .where(ReportSchedule.owner_id == user.id, ReportSchedule.application_id.is_(None))
+        .values(snapshot=None, snapshot_at=None)
+    )
     await db.delete(app)
     await registry.save(db, user, app, "delete_application")
 

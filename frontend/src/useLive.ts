@@ -5,9 +5,23 @@ export const capacity = 300;
 export function useLive(application: number, paused: boolean) {
   const [rows, setRows] = useState<Summary[]>([]);
   const [status, setStatus] = useState("Connecting");
+  const pending = useRef<Summary[]>([]);
   const cursor = useRef<number | null>(null);
   useEffect(() => {
     if (paused) return;
+    let paint = 0;
+    function flush() {
+      paint = 0;
+      const items = pending.current;
+      pending.current = [];
+      if (items.length)
+        setRows((old) =>
+          old
+            .slice(Math.max(0, old.length + items.length - capacity))
+            .concat(items),
+        );
+    }
+    if (pending.current.length) paint = window.setTimeout(flush, 100);
     let stopped = false,
       attempts = 0,
       timer = 0,
@@ -44,6 +58,7 @@ export function useLive(application: number, paused: boolean) {
         });
         if (active() && [401, 403, 404].includes(res.status)) {
           cleanup();
+          pending.current = [];
           setRows([]);
           setStatus("Access lost");
           if (res.status === 401) window.location.replace("/login");
@@ -53,11 +68,16 @@ export function useLive(application: number, paused: boolean) {
       }
       function append(batch: Summary[], id: number) {
         cursor.current = id;
-        if (batch.length) setRows((old) => old.concat(batch).slice(-capacity));
+        if (!batch.length) return;
+        pending.current.push(...batch);
+        if (pending.current.length > capacity)
+          pending.current.splice(0, pending.current.length - capacity);
+        if (!paint) paint = window.setTimeout(flush, 100);
       }
       async function recover(end: number) {
         setStatus("Syncing");
         if (!end || (cursor.current ?? 0) > end) {
+          pending.current = [];
           setRows([]);
           cursor.current = 0;
         }
@@ -135,9 +155,17 @@ export function useLive(application: number, paused: boolean) {
     connect();
     return () => {
       stopped = true;
+      window.clearTimeout(paint);
       window.clearTimeout(timer);
       cancel();
     };
   }, [application, paused]);
-  return { rows, status: paused ? "Paused" : status, clear: () => setRows([]) };
+  return {
+    rows,
+    status: paused ? "Paused" : status,
+    clear: () => {
+      pending.current = [];
+      setRows([]);
+    },
+  };
 }
