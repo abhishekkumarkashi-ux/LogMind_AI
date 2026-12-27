@@ -83,13 +83,17 @@ async def protect_api(request: Request, call_next: RequestResponseEndpoint) -> R
 
 async def dispatch_api(request: Request, call_next: RequestResponseEndpoint, path: str) -> Response:
     writing_logs = request.method == "POST" and path in {"/api/v1/logs", "/api/v1/logs/bulk"}
-    if request.method in {"POST", "PATCH", "DELETE"}:
+    if request.method not in {"GET", "HEAD", "OPTIONS"}:
         origin = request.headers.get("origin")
         machine = writing_logs or path == "/api/v1/heartbeat"
         if not machine and (
-            origin not in streams.ORIGINS or request.headers.get("x-logmind-request") != "1"
+            origin not in streams.ORIGINS
+            or len(request.headers.getlist("origin")) != 1
+            or request.headers.getlist("x-logmind-request") != ["1"]
         ):
             return JSONResponse({"detail": "Untrusted request origin or missing header."}, 403)
+        if machine and len(request.headers.getlist("x-api-key")) > 1:
+            return JSONResponse({"detail": "Provide a single API key."}, 401)
         maximum = (
             524288 if writing_logs and path.endswith("/bulk") else 65536 if writing_logs else 8192
         )
@@ -114,7 +118,7 @@ async def dispatch_api(request: Request, call_next: RequestResponseEndpoint, pat
             return JSONResponse(
                 {"detail": "Heartbeat limit exceeded."}, 429, headers={"Retry-After": "60"}
             )
-        if path.startswith("/api/v1/auth/") and path != "/api/v1/auth/logout":
+        if path in {"/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/change-password"}:
             if not request.app.state.attempts.allow():
                 return JSONResponse(
                     {"detail": "Too many attempts. Wait one minute."},

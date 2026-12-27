@@ -1,6 +1,26 @@
 # Changelog
 
+## Unreleased · 2026-12-27
+
+Phase 25 added a Windows recovery check against the checked-out commit and a job summary. Pushes to `ci/phase-25` run the same checks as pushes to `main`.
+
+Phase 24 added [GitHub Actions checks](.github/workflows/ci.yml) for Windows regression tests and OSV advisories. Review packages now include the workflow.
+
+Phase 23 upgraded pydantic-settings, pytest, React Router, Zod and ESLint. The updated dependency tree removed minimatch 10.2.6. The [repeat scan](docs/phase23-osv.json) returned no matches.
+
+Phase 22 added an opt-in [OSV advisory gate](docs/SECURITY.md#phase-22-advisory-checks). The initial scan found matches in five dependencies. No package versions changed.
+
+Phase 21 added manifest-based release verification, repeated migration comparisons and an automated backup and restore check using a synthetic account.
+
+Phase 20 reduced unrelated assistant citations from common words. Added a [repeatable offline evaluation](docs/ASSISTANT_EVALUATION.md) and regression tests for unsupported questions and short numeric search terms.
+
 ## Unreleased · 2026-12-26
+
+Phase 19 added account-wide sign-out, idle stream reauthorization, masked key display, duplicate-header checks, expanded SDK and server redaction and [offline dependency verification](docs/SECURITY.md#phase-19-local-verification). All 137 tests passed across the four suites.
+
+Added a read-only endurance preflight and a separate sustained-load verdict. The [endurance guide](docs/ENDURANCE.md) explains the stricter exit status for release checks.
+
+Fixed migration verification against Alembic head. Isolated Edge ports and runtime records from the development servers. Added [optional SDK disk buffering](sdk/python/README.md#optional-crash-recovery), expanded redaction and strengthened [endurance checks](docs/ENDURANCE.md) for failed responses, missing evidence, resource pressure and API shutdown. See the [current audit](CURRENT_AUDIT.md).
 
 Added an opt-in low-memory profile, bounded model reuse, cursor-based worker scans, batched live rendering and guarded local resource diagnostics. See [measurements and limitations](PERFORMANCE_OPTIMIZATION_REPORT.md).
 

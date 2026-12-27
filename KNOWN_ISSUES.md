@@ -19,7 +19,7 @@
 
 - Ranking windows refresh from SQLite every 15 seconds in the foreground. Only completed fingerprints qualify for error groups. Service names reflect stored snapshots. Endpoint ranking needs an explicit path template in metadata.endpoint plus response_time_ms. Raw path IDs can split a logical route into distinct groups. SQL aggregation for large histories still incurs database scan and grouping costs.
 
-- The Python SDK buffers events in memory. Full buffers, abrupt exit, permanent API rejection and retry exhaustion can lose events. Inspect client.stats and close explicitly. Redaction is pattern-based. Sampled system measurements are INFO logs and affect log counts. An application service must already be registered. The client is local-install only.
+- The SDK defaults to an in-memory buffer. The [optional disk spool](sdk/python/README.md#optional-crash-recovery) recovers queued logs on restart. A full spool drops new events. Failed deliveries need monitoring and replay. Inspect client.stats and close explicitly. Redaction is pattern-based. Sampled system measurements are INFO logs and affect log counts. An application service must already be registered. The client is local-install only.
 
 - Alerts use a single local worker, with a three-second wait between passes and up to 50 rules per application. Short conditions between scans may be missed. Resource samples need SDK metadata and at most 90 seconds between readings. The global toast shows the latest change and may combine rapid updates. Notifications retains every transition. External delivery is off.
 

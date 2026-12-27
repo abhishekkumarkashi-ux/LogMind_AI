@@ -66,6 +66,27 @@ def test_registration_restart_and_logout():
     asyncio.run(run())
 
 
+def test_end_all_sessions_is_scoped_and_audited():
+    async def run():
+        async with lifespan(app), client() as first, client() as second, client() as other:
+            assert (await first.post("logout-all")).status_code == 401
+            await first.post("register", json=ACCOUNT)
+            await second.post("login", json=CREDENTIALS)
+            await other.post("register", json={**ACCOUNT, "email": "bob@example.org"})
+            assert (await first.post("logout-all", headers={"Origin": "null"})).status_code == 403
+            assert (await second.get("me")).status_code == 200
+            assert (await first.post("logout-all")).status_code == 204
+            assert COOKIE not in first.cookies
+            assert (await second.get("me")).status_code == 401
+            assert (await other.get("me")).status_code == 200
+            async with AsyncSession(app.state.engine) as db:
+                event = await db.scalar(select(AuditLog).where(AuditLog.action == "logout_all"))
+                assert event.user_id == 1 and event.details == {}
+                assert list(await db.scalars(select(Session.user_id))) == [2]
+
+    asyncio.run(run())
+
+
 def test_change_password_and_isolation():
     async def run():
         async with lifespan(app), client() as first, client() as second, client() as other:
@@ -117,6 +138,9 @@ def test_roles_expiry_and_deactivation():
 def test_request_guards_and_rate_limit():
     async def run():
         async with lifespan(app), client() as http:
+            for name, value in HEADERS.items():
+                repeated = [(name, value), (name, value)]
+                assert (await http.post("login", json={}, headers=repeated)).status_code == 403
             for headers in [{"Origin": "https://invalid.example"}, {"X-LogMind-Request": ""}]:
                 assert (
                     await http.post("register", json=ACCOUNT, headers=headers)
@@ -130,6 +154,7 @@ def test_request_guards_and_rate_limit():
                 assert (await http.post("login", json={})).status_code == 422
             assert (await http.post("login", json=CREDENTIALS)).status_code == 429
             assert (await http.post("logout")).status_code == 401
+            assert (await http.post("logout-all")).status_code == 401
 
     asyncio.run(run())
 

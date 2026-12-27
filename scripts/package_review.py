@@ -9,12 +9,20 @@ from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
 INCLUDE = [
+    ".github/workflows/ci.yml",
     "backend",
     "frontend",
     "sdk",
     "scripts",
     "docs",
     "README.md",
+    "CHANGELOG.md",
+    "PROJECT_STATUS.md",
+    "REMEDIATION_REPORT.md",
+    "DECISIONS.md",
+    "kaggle_endurance_runner.py",
+    "CURRENT_AUDIT.md",
+    "KAGGLE_VALIDATION.md",
     "IMPLEMENTATION_PLAN.md",
     "KNOWN_ISSUES.md",
     "VALIDATION_REPORT.md",

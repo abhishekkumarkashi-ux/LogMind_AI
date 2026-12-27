@@ -4,7 +4,9 @@ from typing import Any
 MASK = "[REDACTED]"
 SENSITIVE = re.compile(
     r"password|passwd|passphrase|authorization|cookie|apikey|accesskey|privatekey|"
-    r"token|session|secret|credential|databaseurl|databaseuri|connectionstring|^pwd$|^dsn$"
+    r"token|session|secret|credential|databaseurl|databaseuri|connectionstring|^pwd$|^dsn$|"
+    r"^signature$|^sig$|^xamzsignature$|^xgoogsignature$|^webhookurl$|^passcode$|"
+    r"^otp$|^recoverycode$|^backupcode$|^onetimecode$|^pin$"
 )
 PEM = re.compile(
     r"-----BEGIN [^-\n]*PRIVATE KEY-----.*?(?:-----END [^-\n]*PRIVATE KEY-----|\Z)", re.S
@@ -13,8 +15,11 @@ URI = re.compile(r"(?i)(\b[a-z][a-z0-9+.-]{0,24}://)[^/\s?#@]+@")
 CREDENTIAL = re.compile(
     r"""(?ix)(?<![a-z0-9])(?:["']?)(?:password|passwd|pwd|passphrase|authorization|"""
     r"""(?:set[-_ ]?)?cookie|(?:x[-_ ]?)?api[-_ ]?key|(?:access|refresh|id|auth)?[-_ ]?token|"""
-    r"""session(?:[-_ ]?id)?|(?:client[-_ ]?)?secret|private[-_ ]?key|access[-_ ]?key|"""
-    r"""credentials?|database[-_ ]?(?:url|uri)|dsn)["']?\s*[:=]\s*[^\r\n]*"""
+    r"""(?:logmind[-_ ]?)?session(?:[-_ ]?id)?|(?:client[-_ ]?)?secret|"""
+    r"""private[-_ ]?key|access[-_ ]?key|"""
+    r"""(?:x[-_ ]?(?:amz|goog)[-_ ]?)?signature|webhook[-_ ]?url|passcode|"""
+    r"""sig|otp|pin|(?:recovery|backup|one[-_ ]?time)[-_ ]?code|"""
+    r"""connection[-_ ]?string|credentials?|database[-_ ]?(?:url|uri)|dsn)["']?\s*[:=]\s*[^\r\n]*"""
 )
 TOKEN = re.compile(
     r"(?i)\b(?:bearer|basic)[ \t]+\S+|lm_[A-Za-z0-9_-]{43}|"

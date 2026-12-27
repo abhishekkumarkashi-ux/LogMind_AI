@@ -98,7 +98,7 @@ export default function App({
   reports = false,
   assistant = false,
   incidents = false,
-  ml=false,
+  ml = false,
   alerts = false,
   dashboard = false,
   live = false,
@@ -108,7 +108,7 @@ export default function App({
   reports?: boolean;
   assistant?: boolean;
   incidents?: boolean;
-  ml?:boolean;
+  ml?: boolean;
   alerts?: boolean;
   dashboard?: boolean;
   live?: boolean;
@@ -155,14 +155,14 @@ export default function App({
             aria-label="Applications"
             className={
               children &&
-              !reports &&
-              !assistant &&
-              !incidents &&
-              !ml &&
-              !alerts &&
-              !dashboard &&
-              !live &&
-              !explorer
+                !reports &&
+                !assistant &&
+                !incidents &&
+                !ml &&
+                !alerts &&
+                !dashboard &&
+                !live &&
+                !explorer
                 ? "active"
                 : ""
             }
@@ -195,7 +195,7 @@ export default function App({
             className={alerts ? "active" : ""}
           >
             <Bell />
-            <span>Alerts</span></a><a href="/incidents" aria-label="Incidents" title="Incidents" className={incidents?"active":""}><ShieldAlert/><span>Incidents</span></a><a href="/ml" aria-label="Machine learning" title="Machine learning" className={ml?"active":""}><BrainCircuit/><span>Machine learning</span></a><a href="/assistant" aria-label="Assistant" title="Assistant" className={assistant?"active":""}><Sparkles/><span>Assistant</span></a><a href="/reports" aria-label="Reports" title="Reports" className={reports?"active":""}><FileText/><span>Reports</span>
+            <span>Alerts</span></a><a href="/incidents" aria-label="Incidents" title="Incidents" className={incidents ? "active" : ""}><ShieldAlert /><span>Incidents</span></a><a href="/ml" aria-label="Machine learning" title="Machine learning" className={ml ? "active" : ""}><BrainCircuit /><span>Machine learning</span></a><a href="/assistant" aria-label="Assistant" title="Assistant" className={assistant ? "active" : ""}><Sparkles /><span>Assistant</span></a><a href="/reports" aria-label="Reports" title="Reports" className={reports ? "active" : ""}><FileText /><span>Reports</span>
           </a>
           <a href="/account" title="Account" aria-label="Account">
             <UserRound />
@@ -236,20 +236,20 @@ export default function App({
             {reports
               ? "Reports"
               : assistant
-              ? "Assistant"
-              : incidents
-              ? "Incidents"
-              : ml?"Machine learning":alerts
-              ? "Alerts"
-              : dashboard
-                ? "Dashboard"
-                : live
-                  ? "Live Logs"
-                  : explorer
-                    ? "Log Explorer"
-                    : children
-                      ? "Applications"
-                      : "System health"}
+                ? "Assistant"
+                : incidents
+                  ? "Incidents"
+                  : ml ? "Machine learning" : alerts
+                    ? "Alerts"
+                    : dashboard
+                      ? "Dashboard"
+                      : live
+                        ? "Live Logs"
+                        : explorer
+                          ? "Log Explorer"
+                          : children
+                            ? "Applications"
+                            : "System health"}
           </strong>
           <code className="local">localhost</code>
         </header>

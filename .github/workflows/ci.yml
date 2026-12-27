@@ -1,0 +1,98 @@
+name: LogMind checks
+
+on:
+  push:
+    branches: [main, ci/phase-25]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: logmind-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  advisories:
+    name: Dependency advisories
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Check pinned versions against OSV
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            status=0
+            python scripts/audit_dependencies.py || status=$?
+            if [[ $status != 2 || $attempt == 3 ]]; then
+              exit "$status"
+            fi
+            sleep 15
+          done
+
+  regression:
+    name: Windows regression
+    if: github.event_name != 'schedule'
+    runs-on: windows-2025
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        id: training
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        id: backend
+        with:
+          python-version: '3.12'
+      - name: Install locked dependencies and migrate
+        env:
+          TRAINING_PYTHON: ${{ steps.training.outputs.python-path }}
+          BACKEND_PYTHON: ${{ steps.backend.outputs.python-path }}
+        run: |
+          . .\scripts\common.ps1
+          Invoke-Checked $env:TRAINING_PYTHON -m venv "$Local\ml-venv"
+          Invoke-Checked $env:BACKEND_PYTHON -m venv $Venv
+          & .\scripts\setup.ps1
+      - name: Check installed dependency versions
+        run: |
+          . .\scripts\common.ps1
+          Invoke-Checked $Python scripts/check_dependencies.py
+      - name: Verify migration and point-in-time restore from the checked-out commit
+        run: |
+          . .\scripts\common.ps1
+          Invoke-Checked $Python scripts/verify_release.py --recovery-only
+      - name: Run backend, SDK, frontend and production build checks
+        run: .\scripts\test.ps1
+      - name: Run isolated Edge tests
+        run: .\scripts\e2e.ps1
+      - name: Record successful Windows checks
+        run: |
+          @(
+            "### Windows regression passed"
+            "Commit $env:GITHUB_SHA on $env:RUNNER_OS ($env:RUNNER_ARCH)"
+            ""
+            "- Clean setup and installed version checks"
+            "- Two migrations and a point-in-time restore from the commit archive"
+            "- Backend, SDK, frontend, production build and isolated Edge checks"
+            ""
+            "The recovery step logs the schema revision and SQL dump SHA-256."
+          ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append

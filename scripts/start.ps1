@@ -2,7 +2,7 @@
 Assert-Environment
 $null = New-Item -ItemType Directory -Force $Runtime
 foreach ($listener in [Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners()) {
-    if ($listener.Port -in 8010,5175) { throw "Port $($listener.Port) busy. Check the listener before starting." }
+    if ($listener.Port -in $ApiPort,$WebPort) { throw "Port $($listener.Port) busy. Check the listener before starting." }
 }
 function Start-LogMindProcess($name,$exe,$params,$dir) {
     $p = Start-Process -FilePath $exe -ArgumentList $params -WorkingDirectory $dir -WindowStyle Hidden -PassThru -RedirectStandardError "$Runtime\$name.err.log" -RedirectStandardOutput "$Runtime\$name.out.log"
@@ -39,8 +39,8 @@ Push-Location $Backend
 try { Invoke-Checked $Python -m alembic upgrade head } finally { Pop-Location }
 try {
     Start-LogMindProcess api $Python '-m app.serve' $Backend
-    Wait-Ready 'http://127.0.0.1:8010/health/ready'
-    Start-LogMindProcess web (Get-Command node.exe).Source ('"' + $Frontend + '\node_modules\vite\bin\vite.js"') $Frontend
-    Wait-Ready 'http://localhost:5175/health/ready'
-    Write-Host 'Ready at http://localhost:5175 and http://127.0.0.1:8010/docs'
+    Wait-Ready "http://127.0.0.1:$ApiPort/health/ready"
+    Start-LogMindProcess web (Get-Command node.exe).Source ('"' + $Frontend + '\node_modules\vite\bin\vite.js" --port ' + $WebPort) $Frontend
+    Wait-Ready "http://localhost:$WebPort/health/ready"
+    Write-Host "Ready at http://localhost:$WebPort and http://127.0.0.1:$ApiPort/docs"
 } catch { Stop-LogMind; throw }

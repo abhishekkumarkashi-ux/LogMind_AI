@@ -21,6 +21,7 @@ Use /api/v1/auth as the prefix. Browser POST requests send JSON, X-LogMind-Reque
 | POST | /login | email, password | 200 profile and cookie |
 | GET | /me | Active session | 200 profile |
 | POST | /logout | Active session, empty JSON object | 204 and cleared cookie |
+| POST | /logout-all | Active session, empty JSON object | 204, all browser sessions for this account revoked and current cookie cleared. Application keys remain active. |
 | POST | /change-password | current_password, new_password | 204, sign in again |
 | GET | /audit | Active admin | 200 array of own action and UTC timestamp pairs |
 

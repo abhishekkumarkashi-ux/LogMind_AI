@@ -21,3 +21,10 @@
 - [x] 16 Verify committed startup, fresh dependency installation, role and ownership checks, concurrent ingestion, browser flows and recovery.
 - [x] 17 Document and exercise local verification, demo, backup and restore. See the [remediation report](REMEDIATION_REPORT.md).
 - [ ] 18 Optional distributed adapters remain outside the local project.
+- [x] 19 Harden local session handling, key display and redaction. Independent assessment remains open.
+- [x] 20 Measure assistant citation relevance and abstention on synthetic evidence and add regression tests.
+- [x] 21 Verify local review archives, migration consistency and recovery after changing the source database.
+- [x] 22 Scan public package pins and block the optional advisory gate on findings or incomplete results.
+- [x] 23 Review dependency paths, update affected packages and repeat the advisory scan and regression checks.
+- [x] 24 Add GitHub Actions for regression and advisory checks and rehearse the workflow locally.
+- [ ] Verify hosted checks and weekly scheduling after the workflow reaches GitHub.

@@ -1,0 +1,8 @@
+{
+  "timestamp": "2026-12-26T19:17:14.391306+00:00",
+  "source": "https://api.osv.dev/v1/querybatch",
+  "packages": 425,
+  "inventory_sha256": "cb147da2906ce3c9341753f28449898d538db79dcca1430bd89feaa8350c5330",
+  "status": "clear",
+  "findings": []
+}

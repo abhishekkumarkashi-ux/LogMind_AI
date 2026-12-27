@@ -69,9 +69,20 @@ def clear_session(response: Response, request: Request) -> None:
 
 @router.post("/logout", openapi_extra=WRITE_SCHEMA, status_code=204)
 async def logout(request: Request, response: Response, db: Database, user: CurrentUser) -> None:
-    await db.execute(delete(Session).where(Session.token_hash == digest(request.cookies[COOKIE])))
+    session = digest(request.cookies[COOKIE])
+    await db.execute(delete(Session).where(Session.token_hash == session))
     auth.record(db, user.id, "logout")
     await db.commit()
+    request.app.state.streams.invalidate(user.id, session)
+    clear_session(response, request)
+
+
+@router.post("/logout-all", openapi_extra=WRITE_SCHEMA, status_code=204)
+async def logout_all(request: Request, response: Response, db: Database, user: CurrentUser) -> None:
+    await db.execute(delete(Session).where(Session.user_id == user.id))
+    auth.record(db, user.id, "logout_all")
+    await db.commit()
+    request.app.state.streams.invalidate(user.id)
     clear_session(response, request)
 
 
@@ -80,6 +91,7 @@ async def password(
     data: PasswordChange, request: Request, response: Response, db: Database, user: CurrentUser
 ) -> None:
     await auth.change_password(db, request.app.state.passwords, user, data)
+    request.app.state.streams.invalidate(user.id)
     clear_session(response, request)
 
 

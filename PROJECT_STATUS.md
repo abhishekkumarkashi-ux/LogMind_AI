@@ -2,9 +2,41 @@
 
 Local Phases 0-17 have passed their documented checks. See the [remediation report](REMEDIATION_REPORT.md) for remaining limitations. Phase 18 is optional.
 
+## Phase 25 hosted release checks | 27 December 2026
+
+The [verification branch workflow](.github/workflows/ci.yml) now checks migration and point-in-time recovery from the commit archive. Use the Actions results for the exact commit to verify hosted execution. Weekly scheduling still requires the workflow on the default branch.
+
+## Phase 24 continuous integration | 27 December 2026
+
+The [workflow](docs/DEVELOPMENT.md#continuous-integration) passed actionlint and a local rehearsal with fresh environments. All 158 tests passed. The live OSV check returned no findings. The workflow has not been pushed or run on hosted runners. Merge requirements remain unchanged.
+
+## Phase 23 dependency updates | 27 December 2026
+
+The [updated locks](docs/SECURITY.md#phase-23-dependency-updates) passed the offline consistency check and returned no OSV matches across 425 package versions. The Phase 21 archive remains blocked. Independent review and a second Windows installation remain open.
+
+## Phase 22 dependency checks | 27 December 2026
+
+The [advisory gate](docs/SECURITY.md#phase-22-advisory-checks) blocked the Phase 21 archive on 24 records across five dependencies. The earlier audit score predates these findings.
+
+## Phase 21 release verification | 27 December 2026
+
+The [fresh installation and recovery check](TEST_REPORT.md#phase-21-release-verification-on-27-december-2026) passed on the development machine with 133 tests. The verifier now accepts trusted review manifests. The second Windows machine and independent review remain open.
+
+## Phase 20 offline assistant quality | 27 December 2026
+
+The [synthetic retrieval evaluation](docs/ASSISTANT_EVALUATION.md) recorded 16/16 relevant citations and 6/6 correct abstentions after filtering common query words. Field accuracy remains unknown. The Phase 19 review draft predates this work.
+
+## Phase 19 security hardening
+
+The [security guide](docs/SECURITY.md) covers account-wide session revocation, masked key display, request guards and offline dependency checks. Phase 22 added online advisory checks.
+
+## Kaggle endurance verification
+
+[Version 2 passed the one-hour workload](KAGGLE_VALIDATION.md) with 360,000 unique persisted events and no failed requests. The current audit is 93/100. A second Windows installation and independent security review remain open.
+
 ## Local resource audit
 
-All 98 automated checks and the production build passed. Read [load results](LOAD_TEST_RESULTS.md) and [low-memory setup](LOW_MEMORY_SETUP.md) before repeating a workload. Independent review and distributed deployment remain open.
+Working tree based on `bd0fc96` on 26 December 2026. The [current audit](CURRENT_AUDIT.md) records 137 passing tests across four suites and a passing build. Earlier results below refer to their respective snapshots. Read [load results](LOAD_TEST_RESULTS.md) and [low-memory setup](LOW_MEMORY_SETUP.md) before repeating a workload. Independent review and distributed deployment remain open.
 
 ## Phase 0
 

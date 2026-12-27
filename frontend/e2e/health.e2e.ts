@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 if (process.env.LOGMIND_BROWSER_TEST !== "isolated")
-  throw new Error("Use scripts/e2e.ps1 with the development servers stopped.");
+  throw new Error("Use scripts/e2e.ps1.");
 
 const password = "Test passphrase for the browser";
 async function register(page: Page, email: string) {
@@ -65,6 +65,9 @@ test("password change invalidates sessions and requires the new password", async
   await page.locator("#password").fill(password + " updated");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByText("Operational")).toBeVisible();
+  await page.getByRole("link", { name: "Account" }).click();
+  await page.getByRole("button", { name: "End all sessions" }).click();
+  await expect(page.getByRole("status")).toContainText("Signed out on all devices.");
 });
 
 test("application, service, heartbeat, key rotation and removal", async ({
@@ -100,7 +103,11 @@ test("application, service, heartbeat, key rotation and removal", async ({
   await button("Generate API key").click();
   await page.getByLabel("Key name").fill("Local client");
   await confirm("Generate key");
+  await expect(page.getByTestId("issued-key")).not.toContainText("lm_");
+  await page.getByRole("button", { name: "Show key" }).click();
   const token = await page.getByTestId("issued-key").innerText();
+  await page.getByRole("button", { name: "Hide key" }).click();
+  await expect(page.getByTestId("issued-key")).not.toContainText("lm_");
   await confirm("Done");
   await expect(page.getByTestId("issued-key")).toHaveCount(0);
   const send = (key: string) =>
@@ -155,6 +162,7 @@ test("application, service, heartbeat, key rotation and removal", async ({
   ).toBeLessThanOrEqual(375);
   await button("Rotate").click();
   await confirm("Rotate key");
+  await page.getByRole("button", { name: "Show key" }).click();
   const replacement = await page.getByTestId("issued-key").innerText();
   await confirm("Done");
   expect((await send(token)).status()).toBe(401);
@@ -173,7 +181,7 @@ test("explorer filters, saved searches, pagination, trace pivot and downloads", 
   request,
 }) => {
   await register(page, "explorer@example.org");
-  const write = { Origin: "http://localhost:5175", "X-LogMind-Request": "1" };
+  const write = { Origin: "http://localhost:5176", "X-LogMind-Request": "1" };
   const created = await page.request.post("/api/v1/applications", {
     headers: write,
     data: { name: "Billing", environment: "test" },
@@ -255,7 +263,7 @@ test("Live Logs streams, pauses, recovers and bounds browser history", async ({
   request,
 }) => {
   await register(page, "live@example.org");
-  const headers = { Origin: "http://localhost:5175", "X-LogMind-Request": "1" };
+  const headers = { Origin: "http://localhost:5176", "X-LogMind-Request": "1" };
   const id = (
     await (
       await page.request.post("/api/v1/applications", {
@@ -379,7 +387,7 @@ test("dashboard reconciles stored events, historical filters and current health"
   await register(page, "dashboard@example.org");
   await page.getByRole("link", { name: "Dashboard", exact: true }).click();
   await expect(page.getByText("No applications yet")).toBeVisible();
-  const headers = { Origin: "http://localhost:5175", "X-LogMind-Request": "1" };
+  const headers = { Origin: "http://localhost:5176", "X-LogMind-Request": "1" };
   const id = (
     await (
       await page.request.post("/api/v1/applications", {
@@ -455,7 +463,7 @@ test("Top-K rankings group normalized errors and compare timed routes", async ({
   request,
 }) => {
   await register(page, "ranking@example.org");
-  const headers = { Origin: "http://localhost:5175", "X-LogMind-Request": "1" };
+  const headers = { Origin: "http://localhost:5176", "X-LogMind-Request": "1" };
   const id = (
     await (
       await page.request.post("/api/v1/applications", {
@@ -530,7 +538,7 @@ test("alert rules open on ingestion, notify and track resolution", async ({
   request,
 }) => {
   await register(page, "alerts@example.org");
-  const headers = { Origin: "http://localhost:5175", "X-LogMind-Request": "1" };
+  const headers = { Origin: "http://localhost:5176", "X-LogMind-Request": "1" };
   const id = (
     await (
       await page.request.post("/api/v1/applications", {
@@ -614,7 +622,7 @@ test("machine learning trains a model, evaluates holdout, detects anomalies and 
 }) => {
   test.setTimeout(90000);
   await register(page, "ml@example.org");
-  const headers = { Origin: "http://localhost:5175", "X-LogMind-Request": "1" };
+  const headers = { Origin: "http://localhost:5176", "X-LogMind-Request": "1" };
   const id = (
     await (
       await page.request.post("/api/v1/applications", {
@@ -803,7 +811,7 @@ test("incidents link scoped evidence through resolution and human verification",
   request,
 }) => {
   await register(page, "incidents@example.org");
-  const headers = { Origin: "http://localhost:5175", "X-LogMind-Request": "1" };
+  const headers = { Origin: "http://localhost:5176", "X-LogMind-Request": "1" };
   const id = (
     await (
       await page.request.post("/api/v1/applications", {
@@ -912,7 +920,7 @@ test("assistant requires consent, retrieves cited evidence, falls back offline a
   request,
 }) => {
   await register(page, "assistant@example.org");
-  const headers = { Origin: "http://localhost:5175", "X-LogMind-Request": "1" };
+  const headers = { Origin: "http://localhost:5176", "X-LogMind-Request": "1" };
   const id = (
     await (
       await page.request.post("/api/v1/applications", {
@@ -975,7 +983,7 @@ test("reports preview scoped metrics, download PDF/JSON/CSV and manage schedules
   request,
 }) => {
   await register(page, "reports@example.org");
-  const headers = { Origin: "http://localhost:5175", "X-LogMind-Request": "1" };
+  const headers = { Origin: "http://localhost:5176", "X-LogMind-Request": "1" };
   const id = (
     await (
       await page.request.post("/api/v1/applications", {

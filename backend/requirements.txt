@@ -3,7 +3,7 @@ uvicorn[standard]>=0.35,<0.44
 SQLAlchemy>=2.0.38,<2.1
 aiosqlite>=0.21,<0.23
 alembic>=1.15,<1.19
-pydantic-settings>=2.9,<2.14
+pydantic-settings>=2.16.4,<2.17
 
 argon2-cffi>=25.1,<26
 email-validator>=2.2,<3

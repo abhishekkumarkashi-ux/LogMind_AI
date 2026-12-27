@@ -1,5 +1,49 @@
 # Verification · 25 December 2026
 
+## Phase 25 branch verification | 27 December 2026
+
+Actionlint passed and all seven release tests passed locally. The new recovery-only mode passed on the Phase 24 draft and on Git HEAD at `bd0fc96`. Both runs preserved schema 0010 across two migrations and matched the restored data to the pre-change SQL dump. Combining install and recovery-only modes correctly failed with exit code 2.
+
+For hosted evidence, match the [workflow run](https://github.com/abhishekkumarkashi-ux/LogMind_AI/actions/workflows/ci.yml?query=branch%3Aci%2Fphase-25) to the branch commit and check both jobs. The Windows summary is written only after the Edge tests pass. The scheduled event has a separate trigger on the default branch.
+
+## Phase 24 CI rehearsal on 27 December 2026
+
+Actionlint 1.7.12 passed on the [GitHub Actions workflow](.github/workflows/ci.yml). A local harness read the Windows run steps directly from the workflow and executed them with CI enabled in a disposable source copy. Local Python paths stood in for the setup action outputs. The test used fresh 3.12 and 3.13 environments, Node 24.12.0, npm 11.6.2 and a separate LocalAppData directory. Setup migrated to 0010. The offline check matched 42 backend, 6 ML and 301 installed npm versions.
+
+All 158 tests passed. The backend passed 117 tests, SDK 20, frontend 8 and Edge 13. Ruff, ESLint, TypeScript and the production build passed. Rollup removed misplaced Zod annotation comments. The isolated servers shut down and the temporary installation was removed.
+
+Git Bash ran the advisory step locally against 425 package versions with no OSV matches. Six simulated runs confirmed success, immediate failure on findings, recovery after an incomplete response, findings after a retry, repeated incomplete responses and an unexpected error. A failing advisory result cannot be cleared by a later retry.
+
+This local exercise did not execute checkout or runtime provisioning actions, GitHub scheduling, branch rules or hosted runners. Those checks remain unverified.
+
+## Phase 23 dependency remediation on 27 December 2026
+
+All 158 tests passed with the updated dependencies. The release verifier ran 117 backend and 20 SDK tests from the extracted draft. The local frontend passed 8 component tests and 13 isolated Edge tests using the updated lock. Ruff, ESLint, TypeScript and the production build passed. Rollup discarded misplaced annotation comments in Zod during the build.
+
+The 212-file draft has SHA-256 `3195cac5fe0d2b623202fcf16f3ca15038d523de3b484110847ba1182e1f69c5`. The working tree and extracted archive both returned zero OSV matches across the [same 425 versions](docs/phase23-osv.json). Offline checks matched 42 backend pins, 6 ML pins and 301 installed npm entries. The Phase 21 archive retains the earlier dependencies.
+
+The verifier ran with `--advisories` using the upgraded local Python environment. Repeated migrations and point-in-time recovery passed at revision 0010. The recovery dump SHA-256 was `18391ff3577641a1796a5c1e6c0bc3a6fafbd3e1f2131471e00dc744f2b0e9f3`. DNS interruptions required retries and a separate clean npm installation. Results above exclude the temporary fallback installation. This report entry was added after packaging. Second-machine validation and independent assessment remain open.
+
+## Phase 22 dependency verification on 27 December 2026
+
+All 17 targeted scanner and release tests passed. Ruff lint and formatting passed for the scanner, verifier and new tests. Offline checks matched 42 backend pins, 6 ML pins and 294 installed npm entries. Both the local tree and the verified Phase 21 archive produced the same inventory digest for 411 distinct package versions. The [archive scan](docs/phase22-osv.json) returned 24 records across five dependencies and correctly exited 1 before installation. The full application suites were not repeated for this tooling change.
+
+## Phase 21 release verification on 27 December 2026
+
+The [release verifier](scripts/verify_release.py) exited successfully with `--install --manifest review/LogMindAI-draft-f74876940f12.json`. The tested working-tree ZIP contained 208 files. Its SHA-256 was `f74876940f12f3bc8fd9b6434f2c0597fa43b61f55715549cda04f3134d227cb`. This result was recorded after packaging.
+
+The fresh backend environment passed pip check and imported version 0.14.0. Two migrations gave identical SQL dumps at schema 0010. The synthetic backup and restore matched the pre-change dump SHA-256 `98445062e4588a422cce3c33afee9cb7915332447a43b1b20fc5107d35c395f1` after the source account changed.
+
+All 105 backend, 20 SDK and 8 component tests passed. npm installed 294 packages. ESLint, TypeScript and the Vite production build passed. This run used the existing ML runtime on the development computer. Edge, a second Windows host and an independent review remain outside this run.
+
+## Phase 20 backend rerun on 27 December 2026
+
+All 98 backend tests passed in 104.17 seconds. Ruff lint and formatting checks passed. The [assistant evaluation](docs/ASSISTANT_EVALUATION.md) recorded zero mismatches across 18 synthetic questions. The SDK, browser and component results below belong to Phase 19.
+
+## Local rerun on 26 December 2026
+
+Working tree based on `bd0fc96`. The test script passed 96 backend, 20 SDK and 8 component tests, Ruff, ESLint, TypeScript and the Vite build. The isolated Edge script passed 13 tests in a separate run. The combined total is 137. Offline version checks matched 42 backend, 6 ML and 294 frontend packages. No online advisory scan was completed. See the [current audit](CURRENT_AUDIT.md) for timing, scope and outstanding validation. The entries below are historical.
+
 ## Commands
 
 From the repository root in Windows PowerShell 5.1. Inventory included Get-ChildItem -Force, git status --short, git --version, py -0p, python --version, node -v and npm.cmd -v. The workspace was empty. The initial sandbox saw a Python store alias and npm returned EACCES. The user environment exposed the installed interpreters and registry. Initialized with git init -b main.

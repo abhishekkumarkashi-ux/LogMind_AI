@@ -298,12 +298,16 @@ function Welcome({
 
 function Account({ user, update }: { user: Profile; update: Update }) {
   const [error, setError] = useState("");
-  async function logout() {
+  const [signingOut, setSigningOut] = useState(false);
+  async function logout(all = false) {
+    setSigningOut(true);
+    setError("");
     try {
-      await submitAccount("logout", {});
-      await update(null, "Signed out.");
+      await submitAccount(all ? "logout-all" : "logout", {});
+      await update(null, all ? "Signed out on all devices." : "Signed out.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Sign out failed.");
+      setSigningOut(false);
     }
   }
   return (
@@ -323,7 +327,7 @@ function Account({ user, update }: { user: Profile; update: Update }) {
             <p>{user.email}</p>
             <code>{user.role}</code>
           </div>
-          <button onClick={logout}>
+          <button disabled={signingOut} onClick={() => void logout()}>
             <LogOut size={16} />
             Sign out
           </button>
@@ -333,6 +337,13 @@ function Account({ user, update }: { user: Profile; update: Update }) {
             {error}
           </p>
         )}
+        <div className="security">
+          <h3>Browser sessions</h3>
+          <p>End all sessions, including this one. Application API keys stay active.</p>
+          <button className="refresh mt-4" disabled={signingOut} onClick={() => void logout(true)}>
+            End all sessions
+          </button>
+        </div>
         <div className="security">
           <h3>Change password</h3>
           <p>Changing your password signs you out on every device.</p>

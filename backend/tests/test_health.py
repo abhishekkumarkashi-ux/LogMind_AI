@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from alembic.script import ScriptDirectory
 from httpx import ASGITransport, AsyncClient, Response
 from pydantic import ValidationError
 
@@ -37,7 +38,7 @@ def test_migration_and_restart(database):
     command.upgrade(database, "head")
     ready = asyncio.run(check_server()).json()
     assert ready["status"] == "ready"
-    assert ready["revision"] == "0010"
+    assert ready["revision"] == ScriptDirectory.from_config(database).get_current_head()
     assert ready["journal"] == "wal"
     assert ready["foreign_keys"] is True
     assert ready["installed_at"].endswith("Z")

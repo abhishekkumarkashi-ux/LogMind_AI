@@ -168,4 +168,12 @@ def test_assistant_consent_isolation_offline_fallback_and_adversarial():
             assert empty.json()["citations"] == []
             assert "no matching evidence" in empty.json()["answer"].lower()
 
+            unrelated = await http.post(
+                URL,
+                headers=BROWSER,
+                json={"question": "What happened to Redis?", "consent": True},
+            )
+            assert unrelated.status_code == 200
+            assert unrelated.json()["citations"] == []
+
     asyncio.run(run())

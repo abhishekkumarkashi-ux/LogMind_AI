@@ -1,6 +1,14 @@
 # LogMind AI
 
-[Low-memory setup](LOW_MEMORY_SETUP.md) · [Load results](LOAD_TEST_RESULTS.md) · [Latest validation results](VALIDATION_REPORT.md) · [Independent review brief](docs/REVIEWER_HANDOFF.md)
+[Continuous integration](docs/DEVELOPMENT.md#continuous-integration) covers Windows regression tests, the production build, Edge and recurring dependency checks.
+
+The [Phase 23 dependency update](docs/SECURITY.md#phase-23-dependency-updates) cleared all Phase 22 advisory matches. Use the updated locks. The earlier Phase 21 draft still contains the affected versions.
+
+[Phase 21 release verification](docs/REVIEWER_HANDOFF.md#automated-release-and-recovery-check) checks a review ZIP, repeated migrations and a point-in-time database restore.
+
+[Phase 20 assistant evaluation](docs/ASSISTANT_EVALUATION.md) covers offline citation relevance and no-evidence responses.
+
+[Low-memory setup](LOW_MEMORY_SETUP.md) · [Load results](LOAD_TEST_RESULTS.md) · [Current audit](CURRENT_AUDIT.md) · [Previous validation](VALIDATION_REPORT.md) · [Independent review brief](docs/REVIEWER_HANDOFF.md)
 
 A local observability platform in development. Register an account, sign in and check the browser-to-API path and SQLite readiness. Manage applications and services, generate API keys and verify explicit heartbeats. Send structured logs and inspect recent events. Search and export stored messages from Log Explorer. Follow incoming events in [Live Logs](http://localhost:5175/live). Train local anomaly models, manage incidents and retrieve cited evidence with the offline assistant.
 
@@ -13,16 +21,18 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1
 ```
 
-Open [Create account](http://localhost:5175/register) and enter a name, email and 15–128 character passphrase. New accounts start as Developers and sign in automatically. Returning users can [sign in](http://localhost:5175/login). Use **Account** for password changes and sign-out. See [account security](docs/SECURITY.md) for local role assignment. On System health select **Run checks**. Look for two new rows from the current time. Compare [direct readiness](http://127.0.0.1:8010/health/ready) with [proxied readiness](http://localhost:5175/health/ready). Both should report `ready` and the same installation time. Explore [OpenAPI](http://127.0.0.1:8010/docs).
+Open [Create account](http://localhost:5175/register) and enter a name, email and 15–128 character passphrase. New accounts start as Developers and sign in automatically. Returning users can [sign in](http://localhost:5175/login). Use **Account** for password changes and sign-out. Use **Account → End all sessions** to sign out on every device. Application API keys stay active until revoked or expired, subject to owner permissions. See [account security](docs/SECURITY.md) for role assignment, key handling and offline dependency checks. On System health select **Run checks**. Look for two new rows from the current time. Compare [direct readiness](http://127.0.0.1:8010/health/ready) with [proxied readiness](http://localhost:5175/health/ready). Both should report `ready` and the same installation time. Explore [OpenAPI](http://127.0.0.1:8010/docs).
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\test.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\stop.ps1
-# Optional browser suite with Microsoft Edge installed and both ports free
+# Optional Edge suite on separate ports 8011 and 5176
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\e2e.ps1
 ```
 
-After setup, use start and stop for daily work. Stop before reinstalling. The browser suite uses a new database in Windows Temp and stops its own servers. Restart with start.ps1 to return to your regular workspace. No admin rights, Docker, GPU, cloud account or API key needed.
+After setup, use start and stop for daily work. Stop before reinstalling. The browser suite uses a new database in Windows Temp and stops its own servers. You can keep your regular servers running during the browser suite. No admin rights, Docker, GPU, cloud account or API key needed.
+
+See [SDK crash recovery](sdk/python/README.md#optional-crash-recovery) for optional persistent buffering and [endurance checks](docs/ENDURANCE.md) for controlled mixed workloads.
 
 ## Connect an application
 
@@ -182,7 +192,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1
 
 From the project root run `& "$env:LOCALAPPDATA\LogMindAI\venv\Scripts\python.exe" scripts/verify_release.py --install`. This checks the committed Git revision in temporary storage, creates a new Python 3.12 environment, installs backend and web dependencies, and reuses the installed Python 3.13 ML environment. It exercises registration, SDK delivery, backup and recovery, stream delivery, search, analytics, training, anomaly alerts, incident evidence, verified resolution, retrieval, report downloads and account isolation. No live application data is needed.
 
-For the same demonstration from working files use `Push-Location backend`, then `& "$env:LOCALAPPDATA\LogMindAI\venv\Scripts\python.exe" -m pytest -v tests/test_acceptance.py`, then `Pop-Location`. Run the Edge suite separately with the normal servers stopped using `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\e2e.ps1`.
+For the same demonstration from working files use `Push-Location backend`, then `& "$env:LOCALAPPDATA\LogMindAI\venv\Scripts\python.exe" -m pytest -v tests/test_acceptance.py`, then `Pop-Location`. Run the Edge suite separately on isolated ports 8011 and 5176 using `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\e2e.ps1`.
 
 ## Local validation and independent review
 
