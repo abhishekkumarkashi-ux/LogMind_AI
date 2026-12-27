@@ -623,22 +623,20 @@ test("machine learning trains a model, evaluates holdout, detects anomalies and 
   test.setTimeout(90000);
   await register(page, "ml@example.org");
   const headers = { Origin: "http://localhost:5176", "X-LogMind-Request": "1" };
-  const id = (
-    await (
-      await page.request.post("/api/v1/applications", {
-        headers,
-        data: { name: "ML Demo" },
-      })
-    ).json()
-  ).id;
-  const token = (
-    await (
-      await page.request.post("/api/v1/applications/" + id + "/keys", {
-        headers,
-        data: { key_name: "ml" },
-      })
-    ).json()
-  ).api_key;
+  const appRes = await page.request.post("/api/v1/applications", {
+    headers,
+    data: { name: "ML Demo" },
+  });
+  expect(appRes.ok()).toBeTruthy();
+  const id = (await appRes.json()).id;
+  expect(id).toBeTruthy();
+  const keyRes = await page.request.post("/api/v1/applications/" + id + "/keys", {
+    headers,
+    data: { key_name: "ml" },
+  });
+  expect(keyRes.ok()).toBeTruthy();
+  const token = (await keyRes.json()).api_key;
+  expect(token).toBeTruthy();
   const auth = { "X-API-Key": token };
   let seed = 42;
   const rand = () => {
@@ -729,9 +727,18 @@ test("machine learning trains a model, evaluates holdout, detects anomalies and 
     return out;
   };
   await page.getByRole("link", { name: "Machine learning", exact: true }).click();
-  await page
-    .getByLabel("Application", { exact: true })
-    .selectOption(String(id));
+  await expect(page).toHaveURL(/\/ml$/);
+  await expect(
+    page.getByRole("heading", { name: "Machine learning", exact: true }),
+  ).toBeVisible();
+  const appSelect = page.getByRole("combobox", {
+    name: "Application",
+    exact: true,
+  });
+  await expect(appSelect).toBeVisible();
+  await expect(appSelect).toBeEnabled();
+  await expect(appSelect.locator(`option[value="${id}"]`)).toHaveCount(1);
+  await appSelect.selectOption(String(id));
   await expect(page.locator(".ml-status b")).toHaveText("insufficient data");
   const training = batch(0, totalMin);
   for (let i = 0; i < training.length; i += 100) {
